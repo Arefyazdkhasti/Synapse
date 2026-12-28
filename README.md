@@ -2,7 +2,9 @@
 
 **A personal, local-first macOS desktop workspace where multiple AI coding agents collaborate in one shared conversation timeline while preserving independent native sessions.**
 
-Synapse lets you route prompts, stream responses, inspect shared context snapshots, approve cross-agent delegations, switch models per provider, and jump directly from referenced file paths to your code editor—all locally on macOS without cloud accounts or manual Markdown handoffs.
+Synapse lets you route prompts, let Synapse automatically select or recommend the best provider and model, stream responses, inspect shared context snapshots, approve cross-agent delegations, switch models per provider, and jump directly from referenced file paths to your code editor—all locally on macOS without cloud accounts or manual Markdown handoffs.
+
+![Synapse Workspace — Shared Conversation & Agent Selector](docs/images/synapse-workspace-agents.png)
 
 ---
 
@@ -16,14 +18,17 @@ Synapse lets you route prompts, stream responses, inspect shared context snapsho
   - **OpenCode** — `opencode run --format json`
   - **Grok Build** — `--output-format stream-json`
   - **Cursor Agent (`cursor-agent`)** — `--output-format stream-json`
+- **Hybrid Smart Auto Routing (`/auto` & `Auto` mode):** Let Synapse analyze your prompt intent, attached files, execution scope, and active CLIs/models to automatically pick the best provider and model—balancing capability and cost (`Low` / `Balanced` / `High`). Uses an instant zero-token local classifier by default with an optional **Hybrid AI Router Fallback** (`8s` timeout) when prompts are ambiguous, while displaying a live **Synapse Smart Router** (`Deciding...` → `Selected · <Agent>`) card in the timeline and Mini overlay.
+- **Route Advisor & Suggest Mode (`Live Hints` & `/suggest`):** While typing with a specific agent selected, Advisor can suggest a better-matched active provider/model with cost comparison and one-click switching. You can also run `/suggest <prompt>` or click **Suggest Best Model** inside the composer options menu (`tune`) to compare options before sending.
+- **Streamlined Composer & Collapsible Settings:** Compact composer toolbar consolidating `Attach Files`, `Suggest Best Model`, `Smart Auto Route`, `Live Advisor Hints`, and `Hybrid AI Judge` inside a single options popover, plus collapsible inactive agent cards in **Settings** that expand automatically when enabled.
 - **Live Model Discovery & Capability Summaries:** Queries live available models from supported CLIs (`codex`, `cursor-agent`, `grok`, `agy`, `opencode`) alongside curated catalogs and short capability descriptions for each model.
-- **Human-Controlled Agent Delegation:** Agents can propose cross-agent delegations, which pause in an explicit **Pending Approval** state until you approve or reject them.
-- **Slash-Command Routing:** Type `/` in the composer to route a turn to any enabled & connected agent (or `/all` to broadcast).
+- **Human-Controlled Agent Delegation:** Agents can propose cross-agent delegations (`<synapse_delegate>`), which pause in an explicit **Pending Approval** state until you approve or reject them.
+- **Slash-Command Routing:** Type `/` in the composer (or click the target selector) to switch between `Auto`, `/suggest`, any enabled & connected agent, or `/all` to broadcast.
 - **Direct Code Editor Integration:** Click file links, inline file paths, or `path:line` references inside AI responses to open them directly at the exact line in your configured editor (`Cursor`, `VS Code`, `Antigravity IDE`, `Antigravity`, `Windsurf`, `Zed`, `Xcode`, or macOS default).
-- **Synapse Mini Floating Overlay:** Compact always-on-top floating pill showing which agent is active or waiting for your approval, visible across Spaces and fullscreen apps.
+- **Synapse Mini Floating Overlay:** Compact always-on-top floating pill showing when Synapse Auto Router is deciding, which agent is active, or whether a delegation awaits approval—visible across Spaces and fullscreen apps.
 - **Native macOS Notifications:** Built on `UserNotifications.framework` (`UNUserNotificationCenter`) for approval requests and background turn completion/failure alerts, with a built-in test button in Settings.
 - **Collapsible Inspector & Usage Meters:** Toggleable Inspector panel displaying per-agent token usage, approval center, inspectable context snapshots, and native session IDs.
-- **Light & Dark Themes + Bundled Fonts:** Soft Emerald Light and Soft Obsidian Dark themes with bundled SIL-licensed UI/monospace fonts (`Inter`, `JetBrains Mono`, `Vazirmatn`, `Estedad`, `Sahel`, `Shabnam`, `Samim`, `Parastoo`, `Gandom`, `Noto Naskh Arabic`).
+- **English Interface with Multilingual Chat & Bundled Fonts:** Full English LTR interface while preserving `dir="auto"` message rendering and bundled SIL-licensed UI/monospace fonts (`Inter`, `JetBrains Mono`, `Vazirmatn`, `Estedad`, `Sahel`, `Shabnam`, `Samim`, `Parastoo`, `Gandom`, `Noto Naskh Arabic`).
 - **Local SQLite Persistence:** Conversations, canonical events, context snapshots, delegations, agent settings, and usage stats persist locally via SQLx/SQLite in WAL mode.
 
 ---
@@ -37,7 +42,7 @@ src/                              # React 18 + TypeScript + Tailwind CSS + Zusta
 ├── components/
 │   ├── layout/                   # WindowHeader, WorkspaceSidebar, InspectorPanel
 │   ├── timeline/                 # ConversationTimeline, MessageContent (clickable file chips)
-│   ├── composer/                 # MessageComposer (/ slash-command routing, file attach)
+│   ├── composer/                 # MessageComposer (/auto, /suggest, slash routing, tools popover)
 │   ├── mini/                     # MiniOverlay (floating Space-wide status window)
 │   └── modals/                   # AgentSettingsModal, FilePickerModal, ContextSnapshotModal
 ├── stores/useAppStore.ts         # Normalized client state & Tauri event listeners
@@ -45,9 +50,9 @@ src/                              # React 18 + TypeScript + Tailwind CSS + Zusta
 
 src-tauri/                        # Rust + Tokio + SQLx (SQLite) backend
 ├── src/
-│   ├── domain/                   # Canonical models, AgentProvider, AgentModelOption, events
+│   ├── domain/                   # Canonical models, AgentProvider, RouteRecommendation, events
 │   ├── adapters/                 # Isolated provider adapters + model_catalog.rs
-│   ├── application/              # orchestrator, context_builder, agent_service, editor_service
+│   ├── application/              # orchestrator, router_engine, context_builder, agent_service, editor_service
 │   ├── infrastructure/           # SQLite migrations/repos, ProcessManager, macOS notifications
 │   └── commands/                 # Tauri IPC handlers
 ├── objc/macos_notifications.m    # Native macOS UNUserNotificationCenter bridge

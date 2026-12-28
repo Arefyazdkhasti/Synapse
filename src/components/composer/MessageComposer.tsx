@@ -393,7 +393,7 @@ export function MessageComposer() {
                 )}
               </div>
             ) : (
-              <div className="p-gutter-xs flex flex-col gap-0.5 max-h-64 overflow-y-auto">
+              <div className="p-gutter-xs flex flex-col gap-0.5 max-h-80 overflow-y-auto">
                 {slashOptions.map((opt, idx) => {
                   const active = idx === highlightedIdx;
                   return (
