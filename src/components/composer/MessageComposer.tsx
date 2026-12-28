@@ -26,6 +26,7 @@ export function MessageComposer() {
   const setSelectedAgent = useAppStore((s) => s.setSelectedAgent);
   const setRoutingMode = useAppStore((s) => s.setRoutingMode);
   const setAdvisorMode = useAppStore((s) => s.setAdvisorMode);
+  const setHybridAiRouter = useAppStore((s) => s.setHybridAiRouter);
   const toggleSelectedFile = useAppStore((s) => s.toggleSelectedFile);
   const setShowFilePicker = useAppStore((s) => s.setShowFilePicker);
   const setShowAgentSettings = useAppStore((s) => s.setShowAgentSettings);
@@ -34,6 +35,7 @@ export function MessageComposer() {
   const [input, setInput] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [menuOpenManually, setMenuOpenManually] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [highlightedIdx, setHighlightedIdx] = useState(0);
 
   const [suggestion, setSuggestion] = useState<RouteRecommendation | null>(null);
@@ -46,6 +48,18 @@ export function MessageComposer() {
   } | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const optionsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!optionsOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (optionsRef.current && !optionsRef.current.contains(e.target as Node)) {
+        setOptionsOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", onPointerDown);
+    return () => window.removeEventListener("mousedown", onPointerDown);
+  }, [optionsOpen]);
 
   const activeAgents = useMemo(
     () => agents.filter((a) => a.enabled && (a.status === "available" || a.status === "running")),
@@ -595,7 +609,10 @@ export function MessageComposer() {
           {activeAgents.length > 0 ? (
             <button
               type="button"
-              onClick={() => setMenuOpenManually((o) => !o)}
+              onClick={() => {
+                setOptionsOpen(false);
+                setMenuOpenManually((o) => !o);
+              }}
               title="Switch routing mode or active agent (or type /)"
               className={`h-[38px] inline-flex items-center gap-1.5 px-gutter-md rounded border font-label text-label-md shrink-0 transition-colors duration-state-change ${
                 routingMode === "auto"
@@ -630,58 +647,148 @@ export function MessageComposer() {
             </button>
           )}
 
-          {/* Live Advisor Toggle & Quick Suggest Button */}
-          {activeAgents.length > 1 && (
+          {/* Compact Composer Options / Settings Popover Button */}
+          <div ref={optionsRef} className="relative shrink-0">
             <button
               type="button"
               onClick={() => {
-                if (input.trim().length >= 12 && !input.trim().startsWith("/")) {
-                  void runExplicitSuggest(input, hybridAiRouter);
-                } else {
-                  setAdvisorMode(!advisorMode);
-                }
+                setMenuOpenManually(false);
+                setOptionsOpen((o) => !o);
               }}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                setAdvisorMode(!advisorMode);
-              }}
-              title={
-                input.trim().length >= 12 && !input.trim().startsWith("/")
-                  ? "Suggest best provider & model for this prompt (Right-click to toggle auto-hints)"
-                  : advisorMode
-                  ? "Advisor live hints ON (click to turn off)"
-                  : "Advisor live hints OFF (click to turn on)"
-              }
-              className={`h-[38px] inline-flex items-center justify-center gap-1 px-gutter-sm rounded border font-label text-label-sm transition-colors duration-state-change shrink-0 ${
-                advisorMode
-                  ? "bg-light-surface-variant/70 border-light-primary/40 text-light-primary hover:bg-light-surface-variant"
-                  : "bg-light-surface-container-low border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container"
+              title="Composer options (Attach files, Advisor, Smart Auto, Hybrid AI)"
+              aria-label="Composer options"
+              aria-expanded={optionsOpen}
+              className={`relative inline-flex items-center justify-center gap-1 h-[38px] px-gutter-sm rounded border transition-colors duration-state-change ${
+                optionsOpen || selectedFiles.length > 0
+                  ? "bg-light-surface-variant/60 border-light-primary/50 text-light-primary"
+                  : "bg-light-surface-container-low border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"
               }`}
             >
-              <span className="material-symbols-outlined text-[17px]">tips_and_updates</span>
-              <span className="hidden sm:inline">
-                {input.trim().length >= 12 && !input.trim().startsWith("/") ? "Suggest" : "Advisor"}
-              </span>
-            </button>
-          )}
-
-          {activeWorkspaceId && (
-            <button
-              type="button"
-              onClick={() => setShowFilePicker(true)}
-              title="Attach workspace files to context"
-              className={`inline-flex items-center justify-center gap-1 h-[38px] px-gutter-sm rounded border transition-colors duration-state-change shrink-0 ${
-                selectedFiles.length > 0
-                  ? "bg-light-surface-variant/60 border-light-primary text-light-primary"
-                  : "bg-light-surface-container-low border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container"
-              }`}
-            >
-              <span className="material-symbols-outlined text-[18px]">attach_file</span>
+              <span className="material-symbols-outlined text-[18px]">tune</span>
               {selectedFiles.length > 0 && (
                 <span className="font-mono text-mono-sm tabular-nums">{selectedFiles.length}</span>
               )}
             </button>
-          )}
+
+            {optionsOpen && (
+              <div className="absolute bottom-full left-0 mb-gutter-sm z-30 w-64 rounded-md bg-light-surface-container-lowest border border-light-outline-variant shadow-lg emerald-panel-shadow p-gutter-xs flex flex-col gap-0.5">
+                {activeWorkspaceId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOptionsOpen(false);
+                      setShowFilePicker(true);
+                    }}
+                    className="w-full px-gutter-sm py-2 rounded flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container text-left transition-colors"
+                  >
+                    <div className="flex items-center gap-gutter-xs text-light-on-surface">
+                      <span className="material-symbols-outlined text-[17px] text-light-on-surface-variant">
+                        attach_file
+                      </span>
+                      <span className="font-label text-label-md">Attach Files</span>
+                    </div>
+                    {selectedFiles.length > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-sm bg-light-primary/10 font-mono text-[11px] text-light-primary tabular-nums">
+                        {selectedFiles.length}
+                      </span>
+                    )}
+                  </button>
+                )}
+
+                {activeAgents.length > 1 && (
+                  <button
+                    type="button"
+                    disabled={input.trim().length < 8 || input.trim().startsWith("/")}
+                    onClick={() => {
+                      setOptionsOpen(false);
+                      void runExplicitSuggest(input, hybridAiRouter);
+                    }}
+                    className="w-full px-gutter-sm py-2 rounded flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container disabled:opacity-45 text-left transition-colors"
+                  >
+                    <div className="flex items-center gap-gutter-xs text-light-on-surface">
+                      <span className="material-symbols-outlined text-[17px] text-light-primary">
+                        tips_and_updates
+                      </span>
+                      <span className="font-label text-label-md">Suggest Best Model</span>
+                    </div>
+                    <span className="font-mono text-[11px] text-light-on-surface-variant">/suggest</span>
+                  </button>
+                )}
+
+                <div className="my-0.5 border-t border-light-outline-variant" />
+
+                {activeAgents.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setRoutingMode(routingMode === "auto" ? "manual" : "auto")}
+                    className="w-full px-gutter-sm py-2 rounded flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container text-left transition-colors"
+                  >
+                    <div className="flex items-center gap-gutter-xs text-light-on-surface">
+                      <span className="material-symbols-outlined text-[17px] text-light-primary">
+                        auto_awesome
+                      </span>
+                      <span className="font-label text-label-md">Smart Auto Route</span>
+                    </div>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-sm font-mono text-[10px] ${
+                        routingMode === "auto"
+                          ? "bg-light-primary text-light-on-primary"
+                          : "bg-light-surface-container text-light-on-surface-variant"
+                      }`}
+                    >
+                      {routingMode === "auto" ? "ON" : "OFF"}
+                    </span>
+                  </button>
+                )}
+
+                {activeAgents.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setAdvisorMode(!advisorMode)}
+                    className="w-full px-gutter-sm py-2 rounded flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container text-left transition-colors"
+                  >
+                    <div className="flex items-center gap-gutter-xs text-light-on-surface">
+                      <span className="material-symbols-outlined text-[17px] text-light-on-surface-variant">
+                        lightbulb
+                      </span>
+                      <span className="font-label text-label-md">Live Advisor Hints</span>
+                    </div>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-sm font-mono text-[10px] ${
+                        advisorMode
+                          ? "bg-light-primary text-light-on-primary"
+                          : "bg-light-surface-container text-light-on-surface-variant"
+                      }`}
+                    >
+                      {advisorMode ? "ON" : "OFF"}
+                    </span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setHybridAiRouter(!hybridAiRouter)}
+                  className="w-full px-gutter-sm py-2 rounded flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container text-left transition-colors"
+                >
+                  <div className="flex items-center gap-gutter-xs text-light-on-surface">
+                    <span className="material-symbols-outlined text-[17px] text-light-on-surface-variant">
+                      psychology
+                    </span>
+                    <span className="font-label text-label-md">Hybrid AI Judge</span>
+                  </div>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-sm font-mono text-[10px] ${
+                      hybridAiRouter
+                        ? "bg-light-primary text-light-on-primary"
+                        : "bg-light-surface-container text-light-on-surface-variant"
+                    }`}
+                  >
+                    {hybridAiRouter ? "ON" : "OFF"}
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
 
           <label className="flex-1 flex">
             <span className="sr-only">New message</span>
@@ -701,10 +808,10 @@ export function MessageComposer() {
               disabled={activeAgents.length === 0}
               placeholder={
                 activeAgents.length === 0
-                  ? "Enable and connect at least one agent in Settings first..."
+                  ? "Enable and connect an agent in Settings..."
                   : routingMode === "auto"
-                  ? "Auto mode active: write any prompt and Synapse picks the best model..."
-                  : "Write a message (Shift+Enter for newline · /auto, /suggest, or pick an agent)..."
+                  ? "Auto mode: write a prompt..."
+                  : "Message... (Shift+Enter for newline · /)"
               }
               className="w-full min-h-[38px] max-h-36 resize-none overflow-y-auto rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-2 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none emerald-focus-ring disabled:opacity-60"
             />
