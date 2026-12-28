@@ -13,11 +13,10 @@ export function ContextSnapshotModal() {
         <header className="px-gutter-xl py-gutter-lg border-b border-light-outline-variant flex items-center justify-between">
           <div className="flex items-center gap-gutter-sm">
             <h2 className="font-headline text-headline-md text-light-on-surface">
-              بازبینی Context Snapshot
+              Inspect Context Snapshot
             </h2>
             <span
               className="px-gutter-sm py-0.5 rounded-sm bg-light-surface-container font-mono text-mono-sm text-light-on-surface-variant"
-              dir="ltr"
             >
               {snapshot.id} · {agentDisplayName(snapshot.targetAgent)} ·{" "}
               {(snapshot.byteSize / 1024).toFixed(1)} KB
@@ -27,7 +26,7 @@ export function ContextSnapshotModal() {
             type="button"
             onClick={() => setInspectedSnapshot(null)}
             className="w-8 h-8 inline-flex items-center justify-center rounded hover:bg-light-surface-container"
-            aria-label="بستن"
+            aria-label="Close"
           >
             <span className="material-symbols-outlined text-[18px]">close</span>
           </button>

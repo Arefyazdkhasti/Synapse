@@ -445,31 +445,31 @@ pub fn curated_fallback_models(provider: AgentProvider) -> Vec<AgentModelOption>
             AgentModelOption {
                 id: "gemini-2.5-flash".to_string(),
                 display_name: "Gemini 2.5 Flash".to_string(),
-                best_for: "توصیه‌شده برای کلید رایگان و کار روزمره؛ سریع، پایدار و مناسب کدنویسی و تحلیل".to_string(),
+                best_for: "Recommended for free API keys and daily tasks; fast, reliable, and strong at coding and analysis".to_string(),
                 is_default: true,
             },
             AgentModelOption {
                 id: "gemini-3.5-flash-lite".to_string(),
                 display_name: "Gemini 3.5 Flash-Lite".to_string(),
-                best_for: "فوق‌سریع و کم‌مصرف؛ مناسب کلیدهای رایگان، پرسش‌های کوتاه و ویرایش جزئی".to_string(),
+                best_for: "Ultra-fast and lightweight; ideal for free-tier keys, quick questions, and minor edits".to_string(),
                 is_default: false,
             },
             AgentModelOption {
                 id: "gemini-3-flash-preview".to_string(),
                 display_name: "Gemini 3 Flash (Preview)".to_string(),
-                best_for: "نسل جدید پرسرعت برای کدنویسی تعاملی (سهمیه رایگان محدودتر)".to_string(),
+                best_for: "Next-gen high-speed model for interactive coding (tighter free-tier quota)".to_string(),
                 is_default: false,
             },
             AgentModelOption {
                 id: "gemini-3.1-pro-preview".to_string(),
                 display_name: "Gemini 3.1 Pro (Preview)".to_string(),
-                best_for: "استدلال سنگین برای معماری و باگ‌های پیچیده (نیازمند پلن پولی AI Studio)".to_string(),
+                best_for: "Deep reasoning for complex architecture and tricky bugs (requires paid AI Studio plan)".to_string(),
                 is_default: false,
             },
             AgentModelOption {
                 id: "auto".to_string(),
                 display_name: "Auto (CLI Default)".to_string(),
-                best_for: "مسیریابی خودکار CLI (در پلن پولی؛ با کلید رایگان به‌صورت خودکار به gemini-2.5-flash می‌رود)".to_string(),
+                best_for: "Automatic CLI routing (routes to gemini-2.5-flash automatically on free API keys)".to_string(),
                 is_default: false,
             },
         ],
@@ -491,37 +491,37 @@ pub fn curated_fallback_models(provider: AgentProvider) -> Vec<AgentModelOption>
             AgentModelOption {
                 id: "default".to_string(),
                 display_name: "Default (CLI Routing)".to_string(),
-                best_for: "انتخاب پیش‌فرض Claude Code متناسب با پلن و نوع درخواست".to_string(),
+                best_for: "Claude Code default routing based on your plan and request type".to_string(),
                 is_default: true,
             },
             AgentModelOption {
                 id: "sonnet".to_string(),
                 display_name: "Claude Sonnet (Latest)".to_string(),
-                best_for: "متعادل بین سرعت و هوش؛ بهترین گزینه روزانه برای کدنویسی و ریفکتور".to_string(),
+                best_for: "Balanced speed and intelligence; best daily driver for coding and refactoring".to_string(),
                 is_default: false,
             },
             AgentModelOption {
                 id: "opus".to_string(),
                 display_name: "Claude Opus (Latest)".to_string(),
-                best_for: "عمیق‌ترین تحلیل، طراحی معماری و حل باگ‌های پیچیده (مصرف بیشتر)".to_string(),
+                best_for: "Deepest analysis, architecture design, and complex debugging (higher usage)".to_string(),
                 is_default: false,
             },
             AgentModelOption {
                 id: "haiku".to_string(),
                 display_name: "Claude Haiku (Latest)".to_string(),
-                best_for: "فوق‌سریع و کم‌هزینه برای تغییرات ساده، خلاصه‌سازی و پرسش کوتاه".to_string(),
+                best_for: "Ultra-fast and low-cost for simple edits, summaries, and quick lookups".to_string(),
                 is_default: false,
             },
             AgentModelOption {
                 id: "claude-sonnet-4-5".to_string(),
                 display_name: "Claude Sonnet 4.5".to_string(),
-                best_for: "کدنویسی دقیق، تولید تست و بررسی کد با سرعت بالا".to_string(),
+                best_for: "Accurate coding, test generation, and fast code reviews".to_string(),
                 is_default: false,
             },
             AgentModelOption {
                 id: "claude-opus-4-1".to_string(),
                 display_name: "Claude Opus 4.1".to_string(),
-                best_for: "استدلال سطح بالا برای تصمیم‌های معماری و باگ‌های چندلایه".to_string(),
+                best_for: "High-level reasoning for architectural decisions and multi-layer bugs".to_string(),
                 is_default: false,
             },
         ],
@@ -529,19 +529,19 @@ pub fn curated_fallback_models(provider: AgentProvider) -> Vec<AgentModelOption>
             AgentModelOption {
                 id: "anthropic/claude-sonnet-4-5".to_string(),
                 display_name: "Claude Sonnet 4.5".to_string(),
-                best_for: "متعادل و سریع برای کدنویسی عامل‌محور و ویرایش چندفایلی".to_string(),
+                best_for: "Fast and balanced for agentic coding and multi-file edits".to_string(),
                 is_default: true,
             },
             AgentModelOption {
                 id: "openai/gpt-5".to_string(),
                 display_name: "GPT-5".to_string(),
-                best_for: "استدلال مهندسی قوی برای طراحی سیستم و دیباگ عمیق".to_string(),
+                best_for: "Strong engineering reasoning for system design and deep debugging".to_string(),
                 is_default: false,
             },
             AgentModelOption {
                 id: "google/gemini-2.5-pro".to_string(),
                 display_name: "Gemini 2.5 Pro".to_string(),
-                best_for: "تحلیل کدبیس‌های بزرگ با پنجره Context وسیع".to_string(),
+                best_for: "Large-codebase analysis with an expansive context window".to_string(),
                 is_default: false,
             },
         ],
@@ -601,52 +601,52 @@ pub fn infer_capability_summary(
 ) -> String {
     let lower = id.to_lowercase();
     match lower.as_str() {
-        "auto" => return "انتخاب خودکار بهترین مدل متناسب با تسک و هزینه".to_string(),
-        "default" => return "مدل پیش‌فرض توصیه‌شده توسط CLI بر اساس تنظیمات اکانت".to_string(),
+        "auto" => return "Automatically selects the best model for task complexity and cost".to_string(),
+        "default" => return "Default model recommended by the CLI based on your account configuration".to_string(),
         "gpt-6-luna" => {
-            return "مدل سریع و به‌صرفه Codex برای کدنویسی روزمره، تست و اصلاحات فوری".to_string();
+            return "Fast, cost-effective Codex model for everyday coding, tests, and quick fixes".to_string();
         }
         "gpt-5.6-luna" => {
-            return "متعادل در استدلال کد و اجرای تسک‌های استاندارد توسعه".to_string();
+            return "Balanced code reasoning for standard development workflows".to_string();
         }
         "grok-4.5" => {
-            return "مدل اصلی Grok Build؛ سریع در دیباگ مستقیم، تحلیل کد و تغییر فایل‌ها".to_string();
+            return "Primary Grok Build model; fast at live debugging, code analysis, and file edits".to_string();
         }
         _ => {}
     }
 
     if lower.contains("composer") && lower.contains("fast") {
-        return "مدل فوق‌سریع اختصاصی Cursor برای تکمیل و ویرایش آنی کد".to_string();
+        return "Cursor's ultra-fast proprietary model for instant code completion and edits".to_string();
     }
     if lower.contains("composer") {
-        return "مدل اختصاصی Cursor؛ بهینه‌شده برای ویرایش تعاملی و تغییرات چندفایلی".to_string();
+        return "Cursor's proprietary model tuned for interactive multi-file edits".to_string();
     }
     if lower.contains("opus") && lower.contains("thinking") {
-        return "بیشترین عمق استدلال و تفکر مرحله‌ای برای معماری و باگ‌های بسیار سخت".to_string();
+        return "Maximum reasoning depth and step-by-step thinking for hard architecture and bugs".to_string();
     }
     if lower.contains("opus") {
-        return "قدرتمندترین مدل Anthropic برای طراحی معماری و تحلیل پیچیده".to_string();
+        return "Anthropic's most capable model for system architecture and deep analysis".to_string();
     }
     if lower.contains("sonnet") && lower.contains("thinking") {
-        return "استدلال مرحله‌ای دقیق با تعادل خوب بین سرعت، کیفیت کد و هزینه".to_string();
+        return "Structured step-by-step reasoning with strong balance of speed, code quality, and cost".to_string();
     }
     if lower.contains("sonnet") {
-        return "متعادل و همه‌کاره برای توسعه روزمره، بازبینی کد و ریفکتور".to_string();
+        return "Versatile, well-balanced model for everyday development, reviews, and refactoring".to_string();
     }
     if lower.contains("haiku") {
-        return "بسیار سریع و کم‌مصرف برای کارهای سبک و پاسخ‌های فوری".to_string();
+        return "Very fast and lightweight for quick tasks and instant replies".to_string();
     }
     if lower.contains("codex") && lower.contains("xhigh") {
-        return "استدلال فوق‌العاده عمیق Codex برای مسائل بسیار پیچیده مهندسی".to_string();
+        return "Deepest Codex reasoning for highly complex engineering problems".to_string();
     }
     if lower.contains("codex") && lower.contains("high") {
-        return "توان بالای Codex برای ریفکتورهای بزرگ، معماری و حل باگ‌های دشوار".to_string();
+        return "High-capacity Codex model for large refactors, architecture, and tough bugs".to_string();
     }
     if lower.contains("codex") && lower.contains("low") {
-        return "نسخه سریع و اقتصادی Codex برای تغییرات سبک و روزمره".to_string();
+        return "Fast, economical Codex variant for lightweight everyday edits".to_string();
     }
     if lower.contains("codex") {
-        return "متخصص کدنویسی عامل‌محور، اجرای ابزار و بررسی فنی دقیق".to_string();
+        return "Specialized in agentic coding, tool execution, and thorough technical review".to_string();
     }
     if lower.contains("helium") || lower.contains("hydrogen") {
         let family = if lower.contains("hydrogen") {
@@ -655,45 +655,45 @@ pub fn infer_capability_summary(
             "Gemini Helium"
         };
         if lower.contains("xhigh") {
-            return format!("{family} (XHigh): بیشترین عمق استدلال و تحلیل چندلایه برای مسائل مهندسی سنگین");
+            return format!("{family} (XHigh): Maximum reasoning depth and multi-layer analysis for heavy engineering tasks");
         }
         if lower.contains("high") {
-            return format!("{family} (High): استدلال قوی برای بررسی معماری، ریفکتور و دیباگ پیچیده");
+            return format!("{family} (High): Strong reasoning for architecture reviews, refactoring, and complex debugging");
         }
         if lower.contains("medium") {
-            return format!("{family} (Medium): تعادل عالی بین سرعت و دقت برای کدنویسی روزمره");
+            return format!("{family} (Medium): Great balance of speed and precision for daily coding");
         }
         if lower.contains("low") {
-            return format!("{family} (Low): فوق‌سریع و کم‌مصرف برای پرسش‌های فوری و ویرایش‌های سبک");
+            return format!("{family} (Low): Ultra-fast and efficient for quick queries and light edits");
         }
     }
     if lower.contains("flash") {
-        return "سرعت بالا و مصرف پایین برای کدنویسی سریع و کارهای روزانه".to_string();
+        return "High speed and low latency for rapid coding and everyday tasks".to_string();
     }
     if lower.contains("gemini") && lower.contains("pro") {
-        return "استدلال عمیق و پنجره Context وسیع برای تحلیل کل کدبیس".to_string();
+        return "Deep reasoning with a wide context window for full-codebase analysis".to_string();
     }
     if lower.contains("grok") && lower.contains("low") {
-        return "پاسخ بسیار سریع Grok برای اصلاحات کوچک و بررسی فوری".to_string();
+        return "Ultra-fast Grok responses for small fixes and instant checks".to_string();
     }
     if lower.contains("grok") && lower.contains("high") {
-        return "تحلیل عمیق‌تر و استدلال قوی‌تر برای باگ‌های پیچیده".to_string();
+        return "Deeper analysis and stronger reasoning for complex bugs".to_string();
     }
     if lower.contains("grok") {
-        return "سریع و صریح در عیب‌یابی، پیاده‌سازی و بررسی کد".to_string();
+        return "Fast and direct at troubleshooting, implementation, and code review".to_string();
     }
     if lower.contains("high") {
-        return "تنظیم استدلال عمیق برای مسائل پیچیده و چندفایلی".to_string();
+        return "High-reasoning preset for complex, multi-file engineering tasks".to_string();
     }
     if lower.contains("low") {
-        return "تنظیم سریع و سبک برای تسک‌های کوتاه و روزمره".to_string();
+        return "Fast, lightweight preset for short everyday tasks".to_string();
     }
     if let Some(desc) = cli_desc {
         if !desc.trim().is_empty() && desc.trim().to_lowercase() != lower {
-            return format!("پیشنهاد CLI: {}", desc.trim());
+            return format!("CLI note: {}", desc.trim());
         }
     }
-    "مدل عمومی مناسب کدنویسی، بررسی خطا و ویرایش پروژه".to_string()
+    "General-purpose coding model suited for debugging and project edits".to_string()
 }
 
 fn strip_ansi_and_zwsp(input: &str) -> String {
@@ -734,7 +734,7 @@ mod tests {
         assert_eq!(models[1].id, "composer-2.5");
         assert!(!models[1].best_for.is_empty());
         assert_eq!(models[2].id, "claude-opus-5-thinking-high");
-        assert!(models[2].best_for.contains("استدلال"));
+        assert!(models[2].best_for.contains("reasoning"));
     }
 
     #[test]

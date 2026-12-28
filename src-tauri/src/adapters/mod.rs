@@ -124,7 +124,7 @@ pub fn resolve_executable(binary_name: &str, custom_path: Option<&str>) -> Resul
             executable_path: Some(custom.to_string()),
             version: None,
             authenticated: None,
-            message: Some(format!("مسیر تنظیم‌شده یافت نشد: {custom}")),
+            message: Some(format!("Configured executable path not found: {custom}")),
         });
     }
 
@@ -157,7 +157,7 @@ pub fn resolve_executable(binary_name: &str, custom_path: Option<&str>) -> Resul
         executable_path: None,
         version: None,
         authenticated: None,
-        message: Some(format!("فایل اجرایی `{binary_name}` در سیستم پیدا نشد.")),
+        message: Some(format!("Executable `{binary_name}` was not found on your system.")),
     })
 }
 

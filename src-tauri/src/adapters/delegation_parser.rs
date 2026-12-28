@@ -43,7 +43,7 @@ pub fn extract_delegations(raw_text: &str) -> (String, Vec<ParsedDelegation>) {
                     .map(|s| ExecutionScope::from_str(&s))
                     .unwrap_or(ExecutionScope::ReadOnly);
                 let reason = extract_tag(body, "reason").unwrap_or_else(|| {
-                    format!("درخواست همکاری فنی با {}", target_agent.display_name())
+                    format!("Requesting technical collaboration from {}", target_agent.display_name())
                 });
                 let task = extract_tag(body, "task").unwrap_or_else(|| body.trim().to_string());
                 let files = extract_tag(body, "files")
@@ -114,16 +114,16 @@ mod tests {
 
     #[test]
     fn parses_delegation_block_and_cleans_text() {
-        let raw = r#"تحلیل معماری انجام شد.
+        let raw = r#"Architecture analysis completed.
 
 <synapse_delegate to="codex" scope="read-only">
-  <reason>اعتبارسنجی مستقل لایه Router</reason>
-  <task>بررسی وابستگی چرخه‌ای در lib/core/router.dart</task>
+  <reason>Independent validation of Router layer</reason>
+  <task>Inspect circular dependencies in lib/core/router.dart</task>
   <files>lib/core/router.dart, lib/features/checkout/routes.dart</files>
 </synapse_delegate>"#;
 
         let (clean, parsed) = extract_delegations(raw);
-        assert_eq!(clean, "تحلیل معماری انجام شد.");
+        assert_eq!(clean, "Architecture analysis completed.");
         assert_eq!(parsed.len(), 1);
         assert_eq!(parsed[0].target_agent, AgentProvider::Codex);
         assert_eq!(parsed[0].scope, ExecutionScope::ReadOnly);

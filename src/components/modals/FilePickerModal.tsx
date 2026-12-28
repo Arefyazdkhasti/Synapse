@@ -25,10 +25,10 @@ export function FilePickerModal() {
         <header className="px-gutter-xl py-gutter-lg border-b border-light-outline-variant flex items-center justify-between">
           <div className="flex flex-col gap-0.5">
             <h2 className="font-headline text-headline-md text-light-on-surface">
-              انتخاب فایل‌های Workspace برای Context
+              Select Workspace Files for Context
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              فایل‌های انتخاب‌شده در Snapshot نوبت بعدی به Agent ارسال می‌شوند.
+              Selected files will be included in the context snapshot for the next turn.
             </p>
           </div>
           <button
@@ -55,7 +55,7 @@ export function FilePickerModal() {
               onClick={() => clearSelectedFiles()}
               className="px-gutter-sm py-gutter-xs rounded bg-light-surface-container text-light-on-surface-variant font-label text-label-sm hover:bg-light-surface-container-high"
             >
-              پاک کردن ({selectedFiles.length})
+              Clear ({selectedFiles.length})
             </button>
           )}
         </div>
@@ -96,7 +96,7 @@ export function FilePickerModal() {
             onClick={() => setShowFilePicker(false)}
             className="px-gutter-lg py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container"
           >
-            تأیید ({selectedFiles.length})
+            Confirm ({selectedFiles.length})
           </button>
         </footer>
       </div>

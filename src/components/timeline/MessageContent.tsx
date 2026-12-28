@@ -163,7 +163,7 @@ function FileReferenceChip({
       type="button"
       dir="ltr"
       onClick={() => void handleOpen()}
-      title={`باز کردن در ادیتور (${fileRef.rawTarget})`}
+      title={`Open in editor (${fileRef.rawTarget})`}
       className="inline-flex items-center gap-1 px-1.5 py-0.5 mx-0.5 rounded-sm bg-light-surface-variant border border-light-primary/25 text-light-primary hover:bg-light-primary/15 font-mono text-mono-sm align-baseline cursor-pointer transition-colors duration-state-change"
     >
       <span className="material-symbols-outlined text-[13px] opacity-80">code</span>

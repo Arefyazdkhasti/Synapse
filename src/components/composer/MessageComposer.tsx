@@ -69,7 +69,7 @@ export function MessageComposer() {
       items.push({
         key: "all",
         cmd: "/all",
-        label: "همه Agentهای فعال",
+        label: "All Active Agents",
         subtitle: `${activeAgents.length} active models`,
         agentId: null,
       });
@@ -166,14 +166,14 @@ export function MessageComposer() {
         {dropdownOpen && (
           <div
             role="listbox"
-            aria-label="انتخاب Agent فعال"
+            aria-label="Select Active Agent"
             className="absolute bottom-full left-0 right-0 mb-gutter-sm z-30 rounded-md bg-light-surface-container-lowest border border-light-outline-variant shadow-lg emerald-panel-shadow overflow-hidden"
           >
             <div className="px-gutter-md py-gutter-xs bg-light-surface-container-low border-b border-light-outline-variant flex items-center justify-between">
               <span className="font-label text-label-sm text-light-on-surface-variant">
-                مدل‌ها و Agentهای فعال
+                Active Models & Agents
               </span>
-              <span className="font-mono text-mono-sm text-light-on-surface-variant" dir="ltr">
+              <span className="font-mono text-mono-sm text-light-on-surface-variant">
                 ↑↓ · Enter · Esc
               </span>
             </div>
@@ -182,8 +182,8 @@ export function MessageComposer() {
               <div className="px-gutter-md py-gutter-md flex items-center justify-between gap-gutter-sm">
                 <span className="font-body text-body-sm text-light-on-surface-variant">
                   {activeAgents.length === 0
-                    ? "هیچ Agent فعالی آماده نیست. از تنظیمات یک CLI را فعال یا متصل کنید."
-                    : "موردی با این عبارت یافت نشد."}
+                    ? "No active agents ready. Enable or connect a CLI in Settings."
+                    : "No matching agent found."}
                 </span>
                 {activeAgents.length === 0 && (
                   <button
@@ -194,7 +194,7 @@ export function MessageComposer() {
                     }}
                     className="px-gutter-sm py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm"
                   >
-                    تنظیمات Agentها
+                    Agent Settings
                   </button>
                 )}
               </div>
@@ -258,7 +258,7 @@ export function MessageComposer() {
                 type="button"
                 onClick={() => toggleSelectedFile(file)}
                 className="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-surface-container border border-light-outline-variant font-mono text-mono-sm text-light-on-surface hover:bg-light-surface-variant"
-                title="حذف فایل از Context"
+                title="Remove file from context"
               >
                 <span>{file}</span>
                 <span className="material-symbols-outlined text-[12px]">close</span>
@@ -273,9 +273,8 @@ export function MessageComposer() {
             <button
               type="button"
               onClick={() => setMenuOpenManually((o) => !o)}
-              title="تغییر Agent فعال (یا تایپ /)"
+              title="Switch active agent (or type /)"
               className="h-[38px] inline-flex items-center gap-1.5 px-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant hover:bg-light-surface-container font-label text-label-md text-light-on-surface shrink-0 transition-colors duration-state-change"
-              dir="ltr"
             >
               <span className={`w-2 h-2 rounded-full ${agentDotClass(activeTarget.id)}`} />
               <span>{agentDisplayName(activeTarget.id)}</span>
@@ -289,7 +288,7 @@ export function MessageComposer() {
               onClick={() => setShowAgentSettings(true)}
               className="h-[38px] inline-flex items-center gap-1 px-gutter-md rounded bg-light-surface-variant text-light-on-surface border border-light-outline-variant font-label text-label-sm shrink-0"
             >
-              <span>هیچ Agent فعالی نیست</span>
+              <span>No active agents</span>
             </button>
           )}
 
@@ -297,7 +296,7 @@ export function MessageComposer() {
             <button
               type="button"
               onClick={() => setShowFilePicker(true)}
-              title="پیوست فایل‌های Workspace به Context"
+              title="Attach workspace files to context"
               className={`inline-flex items-center justify-center gap-1 h-[38px] px-gutter-sm rounded border transition-colors duration-state-change shrink-0 ${
                 selectedFiles.length > 0
                   ? "bg-light-surface-variant/60 border-light-primary text-light-primary"
@@ -312,10 +311,11 @@ export function MessageComposer() {
           )}
 
           <label className="flex-1 flex">
-            <span className="sr-only">پیام جدید</span>
+            <span className="sr-only">New message</span>
             <textarea
               ref={textareaRef}
               rows={1}
+              dir="auto"
               value={input}
               onChange={(e) => {
                 setInput(e.target.value);
@@ -327,8 +327,8 @@ export function MessageComposer() {
               disabled={activeAgents.length === 0}
               placeholder={
                 activeAgents.length > 0
-                  ? "پیام خود را بنویسید (Shift+Enter خط جدید · / انتخاب مدل فعال)..."
-                  : "ابتدا از تنظیمات حداقل یک Agent را فعال و متصل کنید..."
+                  ? "Write a message (Shift+Enter for newline · / to select active agent)..."
+                  : "Enable and connect at least one agent in Settings first..."
               }
               className="w-full min-h-[38px] max-h-36 resize-none overflow-y-auto rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-2 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none emerald-focus-ring disabled:opacity-60"
             />
@@ -342,7 +342,7 @@ export function MessageComposer() {
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               send
             </span>
-            <span>ارسال</span>
+            <span>Send</span>
           </button>
         </div>
       </form>

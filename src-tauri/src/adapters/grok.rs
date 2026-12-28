@@ -35,7 +35,7 @@ impl AgentAdapter for GrokAdapter {
                     executable_path: Some(exe.to_string_lossy().to_string()),
                     version: None,
                     authenticated: None,
-                    message: Some(format!("خطا در اجرای grok --version: {msg}")),
+                    message: Some(format!("Failed to run grok --version: {msg}")),
                 };
             }
             Err(e) => {
@@ -60,9 +60,9 @@ impl AgentAdapter for GrokAdapter {
             version,
             authenticated: Some(auth_ok),
             message: Some(if auth_ok {
-                "متصل و آماده اجرا (Grok Build Streaming JSON)".to_string()
+                "Connected & ready (Grok Build Streaming JSON)".to_string()
             } else {
-                "احراز هویت Grok فعال نیست. دستور `grok login` را اجرا کنید یا `XAI_API_KEY` تنظیم نمایید.".to_string()
+                "Grok authentication required. Run `grok login` or set `XAI_API_KEY`.".to_string()
             }),
         }
     }

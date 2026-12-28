@@ -100,7 +100,7 @@ impl AgentAdapter for GeminiAdapter {
                     version: None,
                     authenticated: None,
                     message: Some(format!(
-                        "خطا در اجرای {} --version: {msg}",
+                        "Failed to run {} --version: {msg}",
                         if is_agy { "agy" } else { "gemini" }
                     )),
                 };
@@ -128,18 +128,18 @@ impl AgentAdapter for GeminiAdapter {
         };
         let message = if is_agy {
             if auth_ok {
-                Some("متصل از طریق Antigravity CLI (agy · stream-json)".to_string())
+                Some("Connected via Antigravity CLI (agy · stream-json)".to_string())
             } else {
-                Some("احراز هویت Antigravity یافت نشد. دستور `agy` را در ترمینال اجرا و لاگین کنید.".to_string())
+                Some("Antigravity authentication not found. Run `agy` in terminal to sign in.".to_string())
             }
         } else if auth_ok {
             if get_env_var("GEMINI_API_KEY").is_some() || get_env_var("GOOGLE_API_KEY").is_some() {
-                Some("متصل از طریق GEMINI_API_KEY (stream-json)".to_string())
+                Some("Connected via GEMINI_API_KEY (stream-json)".to_string())
             } else {
-                Some("متصل و آماده اجرا (Gemini CLI · stream-json)".to_string())
+                Some("Connected & ready (Gemini CLI · stream-json)".to_string())
             }
         } else {
-            Some("احراز هویت Gemini یافت نشد. `agy` را نصب/لاگین کنید یا `GEMINI_API_KEY` تنظیم نمایید.".to_string())
+            Some("Gemini authentication not found. Sign in to `agy` or set `GEMINI_API_KEY`.".to_string())
         };
 
         AgentProbeResult {
@@ -172,7 +172,7 @@ impl AgentAdapter for GeminiAdapter {
                     let _ = tx
                         .send(NormalizedAgentEvent::ToolActivity {
                             tool_name: "fallback".to_string(),
-                            summary: "محدودیت موقعیت Antigravity؛ استفاده خودکار از GEMINI_API_KEY"
+                            summary: "Antigravity region restriction detected; falling back to GEMINI_API_KEY"
                                 .to_string(),
                             status: ToolStatus::Completed,
                         })
@@ -193,7 +193,7 @@ fn is_agy_location_or_eligibility_error(msg: &str) -> bool {
     let lower = msg.to_lowercase();
     lower.contains("not currently available in your location")
         || lower.contains("not eligible")
-        || msg.contains("موقعیت جغرافیایی")
+        || lower.contains("location")
 }
 
 async fn execute_turn_once(
@@ -582,7 +582,7 @@ async fn handle_agy_json_line(
                                 })
                                 .collect();
                             *result_error = Some(format!(
-                                "اجرای ابزار در حالت headless رد شد ({}). دسترسی Edit را بررسی کنید.",
+                                "Tool execution denied in headless mode ({}). Check Edit access.",
                                 names.join(", ")
                             ));
                         }
@@ -786,27 +786,27 @@ fn enrich_gemini_error(base_msg: &str, stderr_text: &str) -> String {
 
     if lower.contains("not currently available in your location") || lower.contains("not eligible") {
         return format!(
-            "اکانت یا موقعیت جغرافیایی فعلی برای Antigravity در دسترس نیست ({combined}). وضعیت VPN را بررسی کنید یا از `gemini` با `GEMINI_API_KEY` استفاده نمایید."
+            "Your account or current location is not eligible for Antigravity ({combined}). Check your VPN or use `gemini` with `GEMINI_API_KEY`."
         );
     }
     if lower.contains("no longer supported") || lower.contains("for individuals") {
         return format!(
-            "لاگین قدیمی Gemini CLI برای اکانت شخصی غیرفعال و به Antigravity منتقل شده است. از Antigravity CLI (`agy`) یا `GEMINI_API_KEY` (گزینه ۲ در `gemini`) استفاده کنید ({combined})."
+            "Legacy individual Gemini CLI login is deprecated in favor of Antigravity. Use Antigravity CLI (`agy`) or `GEMINI_API_KEY` ({combined})."
         );
     }
     if lower.contains("limit: 0") || lower.contains("free_tier") {
         return format!(
-            "مدل انتخاب‌شده در پلن رایگان AI Studio سهمیه ندارد (`limit: 0`). در تنظیمات مدل را روی `gemini-2.5-flash` یا `gemini-3.5-flash-lite` قرار دهید ({combined})."
+            "The selected model has zero quota on the AI Studio free tier (`limit: 0`). Switch the model to `gemini-2.5-flash` or `gemini-3.5-flash-lite` in Settings ({combined})."
         );
     }
     if lower.contains("exhausted your daily quota") || lower.contains("quota") {
         return format!(
-            "سهمیه روزانه این مدل Gemini به پایان رسیده است ({combined}). در تنظیمات مدل را روی `gemini-2.5-flash` یا `gemini-3.5-flash-lite` تغییر دهید."
+            "Daily quota exhausted for this Gemini model ({combined}). Switch to `gemini-2.5-flash` or `gemini-3.5-flash-lite` in Settings."
         );
     }
     if lower.contains("api key not valid") || lower.contains("api_key_invalid") {
         return format!(
-            "کلید API جمینای معتبر نیست یا ارسال نشده است ({combined})."
+            "Invalid or missing Gemini API key ({combined})."
         );
     }
     if let Some(detail) = report_msg {

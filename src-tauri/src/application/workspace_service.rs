@@ -5,7 +5,7 @@ use std::path::Path;
 pub async fn create_workspace(repo: &Repository, root_path: &str) -> Result<Workspace, String> {
     let path = Path::new(root_path);
     if !path.is_dir() {
-        return Err(format!("پوشه انتخاب‌شده معتبر نیست: {root_path}"));
+        return Err(format!("Selected directory is not valid: {root_path}"));
     }
 
     let name = path

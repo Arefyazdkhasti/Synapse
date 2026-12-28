@@ -42,7 +42,7 @@ impl AgentAdapter for CursorAdapter {
                     executable_path: Some(exe.to_string_lossy().to_string()),
                     version: None,
                     authenticated: None,
-                    message: Some(format!("خطا در اجرای cursor-agent --version: {msg}")),
+                    message: Some(format!("Failed to run cursor-agent --version: {msg}")),
                 };
             }
             Err(e) => {
@@ -62,7 +62,7 @@ impl AgentAdapter for CursorAdapter {
                 executable_path: Some(exe.to_string_lossy().to_string()),
                 version,
                 authenticated: Some(true),
-                message: Some("متصل با CURSOR_API_KEY".to_string()),
+                message: Some("Connected with CURSOR_API_KEY".to_string()),
             };
         }
 
@@ -84,12 +84,12 @@ impl AgentAdapter for CursorAdapter {
                     authenticated: Some(logged_in),
                     message: Some(if logged_in {
                         if combined.is_empty() {
-                            "متصل و آماده اجرا (Cursor Agent)".to_string()
+                            "Connected & ready (Cursor Agent)".to_string()
                         } else {
                             combined
                         }
                     } else {
-                        "احراز هویت Cursor انجام نشده است (`cursor-agent login` یا `CURSOR_API_KEY`).".to_string()
+                        "Cursor authentication required (`cursor-agent login` or `CURSOR_API_KEY`).".to_string()
                     }),
                 }
             }

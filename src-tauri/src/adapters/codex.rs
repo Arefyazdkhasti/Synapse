@@ -32,7 +32,7 @@ impl AgentAdapter for CodexAdapter {
                     executable_path: Some(exe.to_string_lossy().to_string()),
                     version: None,
                     authenticated: None,
-                    message: Some(format!("خطا در اجرای codex --version: {msg}")),
+                    message: Some(format!("Failed to run codex --version: {msg}")),
                 };
             }
             Err(e) => {
@@ -62,7 +62,7 @@ impl AgentAdapter for CodexAdapter {
                     version,
                     authenticated: Some(logged_in),
                     message: Some(if combined.is_empty() {
-                        "App Server آماده اجرا".to_string()
+                        "App Server ready".to_string()
                     } else {
                         combined
                     }),

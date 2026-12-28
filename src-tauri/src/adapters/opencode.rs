@@ -35,7 +35,7 @@ impl AgentAdapter for OpenCodeAdapter {
                     executable_path: Some(exe.to_string_lossy().to_string()),
                     version: None,
                     authenticated: None,
-                    message: Some(format!("خطا در اجرای opencode --version: {msg}")),
+                    message: Some(format!("Failed to run opencode --version: {msg}")),
                 };
             }
             Err(e) => {
@@ -60,9 +60,9 @@ impl AgentAdapter for OpenCodeAdapter {
             version,
             authenticated: Some(auth_ok),
             message: Some(if auth_ok {
-                "متصل و آماده اجرا (OpenCode Run JSON)".to_string()
+                "Connected & ready (OpenCode Run JSON)".to_string()
             } else {
-                "احراز هویت OpenCode یافت نشد (`opencode auth login` یا تنظیم کلید Provider).".to_string()
+                "OpenCode authentication not found (`opencode auth login` or provider API key).".to_string()
             }),
         }
     }

@@ -44,9 +44,9 @@ pub fn send_desktop_notification(app: &AppHandle, title: &str, body: &str) -> Re
                     return Ok("osascript fallback (System Settings permission for Synapse was denied)".to_string());
                 }
                 return Err(if err_msg.is_empty() {
-                    "دسترسی نوتیفیکیشن macOS برای Synapse مسدود است (System Settings → Notifications).".to_string()
+                    "macOS notification permission for Synapse is disabled (System Settings -> Notifications).".to_string()
                 } else {
-                    format!("دسترسی نوتیفیکیشن macOS مسدود است: {err_msg}")
+                    format!("macOS notification permission denied: {err_msg}")
                 });
             }
             1 | 3 => {

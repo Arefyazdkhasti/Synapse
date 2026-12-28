@@ -33,7 +33,7 @@ export function MiniOverlay() {
             executionId: r.executionId,
             conversationId: r.conversationId,
             agentId: r.agentId,
-            activity: "در حال پردازش...",
+            activity: "Processing...",
           };
         }
         return next;
@@ -59,7 +59,7 @@ export function MiniOverlay() {
               executionId: execState.executionId,
               conversationId: execState.conversationId,
               agentId: execState.agentId,
-              activity: "در حال اجرا...",
+              activity: "Running...",
             },
           }));
         } else {
@@ -92,7 +92,7 @@ export function MiniOverlay() {
             ...prev,
             [delta.executionId]: {
               ...existing,
-              activity: "در حال پاسخ‌دهی...",
+              activity: "Streaming response...",
             },
           };
         });
@@ -130,7 +130,7 @@ export function MiniOverlay() {
       <button
         type="button"
         onClick={() => api.hideMiniWindow()}
-        title="پنهان‌کردن Mini"
+        title="Hide Mini"
         className="absolute top-1.5 right-2 z-20 w-5 h-5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant shadow-sm inline-flex items-center justify-center text-light-on-surface-variant hover:text-light-error opacity-0 group-hover:opacity-100 transition-opacity duration-state-change"
       >
         <span className="material-symbols-outlined text-[12px]">close</span>
@@ -140,7 +140,7 @@ export function MiniOverlay() {
       <div
         data-tauri-drag-region
         onDoubleClick={() => api.focusMainWindow()}
-        title="بکشید برای جابه‌جایی · دوبار کلیک برای باز کردن Synapse"
+        title="Drag to move · Double-click to open Synapse"
         className="relative flex items-center justify-center cursor-grab active:cursor-grabbing"
       >
         {/* Smooth ambient orbital ring when running or awaiting decision */}
@@ -176,8 +176,8 @@ export function MiniOverlay() {
         >
           <span className="w-2 h-2 rounded-full bg-warning animate-pulse shrink-0" />
           <span className="font-label text-label-sm text-light-on-surface truncate">
-            تصمیم:{" "}
-            <span dir="ltr">
+            Decision:{" "}
+            <span>
               {agentDisplayName(topDecision.sourceAgent)} →{" "}
               {agentDisplayName(topDecision.targetAgent)}
             </span>
@@ -194,7 +194,7 @@ export function MiniOverlay() {
           className="max-w-[228px] px-3 py-1.5 rounded-full bg-light-surface-container-lowest dark:bg-light-surface-container-low border border-light-outline-variant dark:border-light-primary/60 shadow-md emerald-panel-shadow flex items-center gap-1.5 cursor-pointer hover:bg-light-surface-container transition-colors"
         >
           <span className={`w-2 h-2 rounded-full shrink-0 emerald-signal-glow ${agentDotClass(topRun.agentId)}`} />
-          <span className="font-headline text-label-md text-light-on-surface shrink-0" dir="ltr">
+          <span className="font-headline text-label-md text-light-on-surface shrink-0">
             {agentDisplayName(topRun.agentId)}
           </span>
           <span className="text-light-outline-variant">·</span>
@@ -210,7 +210,7 @@ export function MiniOverlay() {
         >
           <span className="w-2 h-2 rounded-full bg-success emerald-signal-glow shrink-0" />
           <span className="font-label text-label-sm text-light-on-surface truncate">
-            Synapse آماده ({activeAgentCount})
+            Synapse Ready ({activeAgentCount})
           </span>
         </button>
       )}

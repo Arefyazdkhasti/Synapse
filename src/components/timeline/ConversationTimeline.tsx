@@ -36,8 +36,8 @@ function CopyButton({ text }: { text: string }) {
     <button
       type="button"
       onClick={handleCopy}
-      title={copied ? "کپی شد" : "کپی پیام"}
-      aria-label={copied ? "کپی شد" : "کپی پیام"}
+      title={copied ? "Copied" : "Copy message"}
+      aria-label={copied ? "Copied" : "Copy message"}
       className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-label-sm transition-colors duration-state-change ${
         copied
           ? "text-success bg-light-surface-container"
@@ -47,7 +47,7 @@ function CopyButton({ text }: { text: string }) {
       <span className="material-symbols-outlined text-[14px]">
         {copied ? "check" : "content_copy"}
       </span>
-      {copied && <span className="font-label text-label-sm">کپی شد</span>}
+      {copied && <span className="font-label text-label-sm">Copied</span>}
     </button>
   );
 }
@@ -70,7 +70,7 @@ function UserBubble({
   return (
     <article className="group flex flex-col gap-gutter-xs items-start">
       <div className="flex items-center gap-gutter-sm">
-        <span className="font-label text-label-md text-light-on-surface">شما</span>
+        <span className="font-label text-label-md text-light-on-surface">You</span>
         <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" dir="ltr">
           {formatShortTime(createdAt)}
         </span>
@@ -96,7 +96,7 @@ function UserBubble({
             onClick={() => setExpanded((e) => !e)}
             className="self-start mt-gutter-xs px-gutter-sm py-0.5 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-sm text-light-primary hover:bg-light-surface-container-high transition-colors"
           >
-            {expanded ? "جمع‌کردن متن" : `نمایش کامل (${lines.length} خط)`}
+            {expanded ? "Collapse text" : `Show all (${lines.length} lines)`}
           </button>
         )}
 
@@ -169,7 +169,7 @@ export function ConversationTimeline() {
     const chosen = await open({
       directory: true,
       multiple: false,
-      title: "انتخاب پوشه پروژه محلی",
+      title: "Select Local Project Folder",
     });
     if (typeof chosen === "string" && chosen.trim()) {
       await addWorkspace(chosen);
@@ -193,7 +193,7 @@ export function ConversationTimeline() {
             </span>
           </div>
           <p className="font-body text-body-sm text-light-on-surface-variant truncate">
-            تاریخچه مشترک بین Gemini، Codex، Claude، OpenCode، Grok Build و Cursor با Session مستقل
+            Shared timeline across Gemini, Codex, Claude, OpenCode, Grok Build, and Cursor with independent sessions
           </p>
         </div>
 
@@ -203,22 +203,22 @@ export function ConversationTimeline() {
             onClick={() =>
               setExecutionScope(executionScope === "workspace-write" ? "read-only" : "workspace-write")
             }
-            title="تغییر سطح دسترسی اجرای مستقیم Agentها"
+            title="Toggle direct agent execution access level"
             className="px-gutter-md py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant hover:bg-light-surface-container font-label text-label-md text-light-on-surface whitespace-nowrap transition-colors"
           >
-            {executionScope === "workspace-write" ? "دسترسی: Edit" : "دسترسی: Read-Only"}
+            {executionScope === "workspace-write" ? "Access: Edit" : "Access: Read-Only"}
           </button>
 
           <span className="px-gutter-md py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant font-label text-label-md text-light-on-surface whitespace-nowrap">
-            سیاست: Manual
+            Policy: Manual
           </span>
 
           <button
             type="button"
             disabled={!isRunning}
             onClick={() => cancelExecutions()}
-            aria-label="توقف اجرای فعلی"
-            title={isRunning ? "توقف اجرای فعلی" : "اجرای فعالی وجود ندارد"}
+            aria-label="Stop active execution"
+            title={isRunning ? "Stop active execution" : "No active execution"}
             className={`inline-flex items-center justify-center w-8 h-8 rounded border transition-colors duration-state-change ease-state-change ${
               isRunning
                 ? "border-light-primary bg-light-surface-variant text-light-primary hover:bg-light-primary hover:text-light-on-primary"
@@ -239,7 +239,7 @@ export function ConversationTimeline() {
             </span>
             <div className="flex flex-col min-w-0">
               <span className="font-label text-label-md text-light-on-surface">
-                نیاز به تصمیم شما:{" "}
+                Decision needed:{" "}
                 <span dir="ltr">
                   {agentDisplayName(decisionBanner.sourceAgent)} →{" "}
                   {agentDisplayName(decisionBanner.targetAgent)}
@@ -260,7 +260,7 @@ export function ConversationTimeline() {
                 }}
                 className="px-gutter-sm py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm"
               >
-                مشاهده
+                View
               </button>
             )}
             <button
@@ -268,20 +268,20 @@ export function ConversationTimeline() {
               onClick={() => approveDelegation(decisionBanner.delegationId)}
               className="px-gutter-sm py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container"
             >
-              تأیید و اجرا
+              Approve & Run
             </button>
             <button
               type="button"
               onClick={() => rejectDelegation(decisionBanner.delegationId)}
               className="px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-sm text-light-on-surface"
             >
-              رد
+              Reject
             </button>
             <button
               type="button"
               onClick={() => setDecisionBanner(null)}
               className="p-0.5 text-light-on-surface-variant hover:text-light-on-surface"
-              aria-label="بستن اعلان"
+              aria-label="Dismiss notification"
             >
               <span className="material-symbols-outlined text-[16px]">close</span>
             </button>
@@ -304,7 +304,7 @@ export function ConversationTimeline() {
             type="button"
             onClick={() => setErrorBanner(null)}
             className="text-light-on-error-container hover:opacity-70"
-            aria-label="بستن خطا"
+            aria-label="Dismiss error"
           >
             <span className="material-symbols-outlined text-[16px]">close</span>
           </button>
@@ -317,10 +317,10 @@ export function ConversationTimeline() {
           {!detail ? (
             <div className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xl flex flex-col items-start gap-gutter-md">
               <h2 className="font-headline text-headline-md text-light-on-surface">
-                به Synapse خوش آمدید
+                Welcome to Synapse
               </h2>
               <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-                برای شروع همکاری با Agentهای محلی، یک پوشه پروژه انتخاب کنید یا گفت‌وگوی جدید بسازید.
+                Select a local project workspace or start a new conversation to collaborate with local AI agents.
               </p>
               <div className="flex flex-wrap items-center gap-gutter-sm">
                 {workspaces.length === 0 && (
@@ -330,7 +330,7 @@ export function ConversationTimeline() {
                     className="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change"
                   >
                     <span className="material-symbols-outlined text-[18px]">create_new_folder</span>
-                    <span>انتخاب پوشه Workspace</span>
+                    <span>Select Workspace Folder</span>
                   </button>
                 )}
                 <button
@@ -339,7 +339,7 @@ export function ConversationTimeline() {
                   className="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container transition-colors duration-state-change"
                 >
                   <span className="material-symbols-outlined text-[18px]">add</span>
-                  <span>شروع گفت‌وگوی جدید</span>
+                  <span>New Conversation</span>
                 </button>
                 <button
                   type="button"
@@ -348,9 +348,9 @@ export function ConversationTimeline() {
                 >
                   <span className="material-symbols-outlined text-[18px]">tune</span>
                   <span>
-                    تنظیمات و CLIها (
+                    Settings & CLIs (
                     {agents.filter((a) => a.enabled && a.status === "available").length}/
-                    {agents.filter((a) => a.enabled).length} آماده)
+                    {agents.filter((a) => a.enabled).length} ready)
                   </span>
                 </button>
               </div>
@@ -361,10 +361,10 @@ export function ConversationTimeline() {
                 activeBuffers.length === 0 && (
                   <div className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xl flex flex-col gap-gutter-sm">
                     <h2 className="font-headline text-headline-md text-light-on-surface">
-                      گفت‌وگوی مشترک آماده است
+                      Shared Conversation Ready
                     </h2>
                     <p className="font-body text-body-md text-light-on-surface-variant">
-                      برای انتخاب Agent فعال کلید <code dir="ltr" className="font-mono text-mono-sm bg-light-surface-container px-1.5 py-0.5 rounded-sm">/</code> را تایپ کنید یا پیام خود را مستقیماً ارسال نمایید.
+                      Type <code dir="ltr" className="font-mono text-mono-sm bg-light-surface-container px-1.5 py-0.5 rounded-sm">/</code> to select an active agent or send your message directly.
                     </p>
                   </div>
                 )}
@@ -407,7 +407,7 @@ export function ConversationTimeline() {
                             role="status"
                             className="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm whitespace-nowrap"
                           >
-                            <span>تکمیل شد</span>
+                            <span>Completed</span>
                           </span>
                         </div>
                         <div className="flex items-center gap-gutter-sm">
@@ -502,14 +502,14 @@ export function ConversationTimeline() {
                             onClick={() => rejectDelegation(del.id)}
                             className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change"
                           >
-                            <span>رد درخواست</span>
+                            <span>Reject</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => approveDelegation(del.id)}
                             className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
                           >
-                            <span>تأیید و اجرای {agentDisplayName(del.targetAgent)}</span>
+                            <span>Approve & Run {agentDisplayName(del.targetAgent)}</span>
                           </button>
                         </footer>
                       )}
@@ -532,7 +532,7 @@ export function ConversationTimeline() {
                             {agentDisplayName(agentId)}
                           </h3>
                           <span className="px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm whitespace-nowrap">
-                            متوقف شد
+                            Cancelled
                           </span>
                         </div>
                         <div className="flex items-center gap-gutter-sm">
@@ -546,7 +546,7 @@ export function ConversationTimeline() {
                         <MessageContent text={partial} />
                       ) : (
                         <p className="font-body text-body-sm text-light-on-surface-variant">
-                          اجرای این Agent توسط کاربر متوقف شد.
+                          Execution stopped by user.
                         </p>
                       )}
                     </article>
@@ -555,7 +555,7 @@ export function ConversationTimeline() {
 
                 if (ev.eventType === "agent.execution.failed") {
                   const agentId = (ev.payload.agentId ?? ev.actorId) as AgentProvider;
-                  const message = String(ev.payload.message ?? "خطای اجرا");
+                  const message = String(ev.payload.message ?? "Execution error");
                   return (
                     <article
                       key={ev.id}
@@ -568,7 +568,7 @@ export function ConversationTimeline() {
                             {agentDisplayName(agentId)}
                           </h3>
                           <span className="px-gutter-sm py-0.5 rounded-full bg-light-error/15 text-light-error font-label text-label-sm whitespace-nowrap">
-                            خطا
+                            Error
                           </span>
                         </div>
                         <div className="flex items-center gap-gutter-sm">
@@ -607,7 +607,7 @@ export function ConversationTimeline() {
                         role="status"
                         className="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-secondary text-light-on-secondary font-label text-label-sm whitespace-nowrap"
                       >
-                        <span>در حال پاسخ...</span>
+                        <span>Responding...</span>
                       </span>
                     </div>
                     <div className="flex items-center gap-gutter-sm font-mono text-mono-sm text-light-on-surface-variant" dir="ltr">
@@ -635,8 +635,8 @@ export function ConversationTimeline() {
                     <div className="flex flex-col gap-gutter-xs">
                       <p className="font-body text-body-sm text-light-on-surface-variant">
                         {buf.tools.length > 0
-                          ? `در حال اجرای ابزار (${buf.tools[buf.tools.length - 1].summary})...`
-                          : "در حال پردازش درخواست و تحلیل پروژه..."}
+                          ? `Running tool (${buf.tools[buf.tools.length - 1].summary})...`
+                          : "Processing request and analyzing workspace..."}
                       </p>
                       <div className="h-1.5 w-48 rounded-full bg-light-surface-container terminal-shimmer-bar" />
                     </div>

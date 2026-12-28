@@ -31,7 +31,7 @@ export function WorkspaceSidebar() {
     const chosen = await open({
       directory: true,
       multiple: false,
-      title: "انتخاب پوشه پروژه محلی",
+      title: "Select Local Project Folder",
     });
     if (typeof chosen === "string" && chosen.trim()) {
       await addWorkspace(chosen);
@@ -39,14 +39,14 @@ export function WorkspaceSidebar() {
   };
 
   return (
-    <aside className="w-[236px] xl:w-[256px] shrink-0 min-w-0 bg-light-surface-container-low border-l border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-xl overflow-y-auto">
+    <aside className="w-[236px] xl:w-[256px] shrink-0 min-w-0 bg-light-surface-container-low border-r border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-xl overflow-y-auto">
       {/* Workspace Section */}
       <section className="flex flex-col gap-gutter-sm relative">
         <div className="flex items-center justify-between">
-          <span className="font-label text-label-sm text-light-on-surface-variant" dir="ltr">
+          <span className="font-label text-label-sm text-light-on-surface-variant">
             WORKSPACE
           </span>
-          <span className="font-mono text-mono-sm text-light-on-surface-variant" dir="ltr">
+          <span className="font-mono text-mono-sm text-light-on-surface-variant">
             {activeWorkspace?.projectTag ?? "Local"}
           </span>
         </div>
@@ -54,7 +54,7 @@ export function WorkspaceSidebar() {
         <button
           type="button"
           onClick={() => setWsMenuOpen((o) => !o)}
-          className="w-full text-right rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
+          className="w-full text-left rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
         >
           <div className="flex items-center gap-gutter-sm min-w-0">
             <span
@@ -64,11 +64,11 @@ export function WorkspaceSidebar() {
               deployed_code
             </span>
             <div className="flex flex-col min-w-0">
-              <span className="font-headline text-headline-sm text-light-on-surface truncate" dir="ltr">
-                {activeWorkspace ? activeWorkspace.name : "انتخاب Workspace"}
+              <span className="font-headline text-headline-sm text-light-on-surface truncate">
+                {activeWorkspace ? activeWorkspace.name : "Select Workspace"}
               </span>
               <span className="font-body text-body-sm text-light-on-surface-variant truncate">
-                {activeWorkspace ? "مخزن محلی فعال" : "یک پوشه پروژه اضافه کنید"}
+                {activeWorkspace ? "Active local repository" : "Add a project directory"}
               </span>
             </div>
           </div>
@@ -90,13 +90,13 @@ export function WorkspaceSidebar() {
                   setWsMenuOpen(false);
                   await selectWorkspace(ws.id);
                 }}
-                className={`w-full text-right px-gutter-sm py-gutter-sm rounded flex items-center justify-between gap-gutter-sm transition-colors duration-state-change ${
+                className={`w-full text-left px-gutter-sm py-gutter-sm rounded flex items-center justify-between gap-gutter-sm transition-colors duration-state-change ${
                   ws.id === activeWorkspaceId
                     ? "bg-light-surface-container font-semibold text-light-primary"
                     : "hover:bg-light-surface-container-low text-light-on-surface"
                 }`}
               >
-                <div className="flex flex-col min-w-0 text-left" dir="ltr">
+                <div className="flex flex-col min-w-0 text-left">
                   <span className="font-headline text-headline-sm truncate">{ws.name}</span>
                   <span className="font-mono text-mono-sm text-light-on-surface-variant truncate">
                     {ws.rootPath}
@@ -115,7 +115,7 @@ export function WorkspaceSidebar() {
               className="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded bg-light-surface-container-low hover:bg-light-surface-container text-light-primary font-label text-label-md transition-colors duration-state-change"
             >
               <span className="material-symbols-outlined text-[16px]">create_new_folder</span>
-              <span>افزودن پوشه پروژه...</span>
+              <span>Add project folder...</span>
             </button>
           </div>
         )}
@@ -124,7 +124,7 @@ export function WorkspaceSidebar() {
       {/* Conversations Section */}
       <section className="flex flex-col gap-gutter-sm flex-1 min-h-0">
         <div className="flex items-center justify-between">
-          <span className="font-label text-label-sm text-light-on-surface-variant" dir="ltr">
+          <span className="font-label text-label-sm text-light-on-surface-variant">
             CONVERSATIONS
           </span>
           <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
@@ -136,7 +136,7 @@ export function WorkspaceSidebar() {
           {conversations.length === 0 ? (
             <div className="rounded bg-light-surface-container-low border border-dashed border-light-outline-variant p-gutter-md text-center">
               <p className="font-body text-body-sm text-light-on-surface-variant">
-                هنوز گفت‌وگویی ساخته نشده است.
+                No conversations created yet.
               </p>
             </div>
           ) : (
@@ -202,7 +202,7 @@ export function WorkspaceSidebar() {
                             setEditingTitle(conv.title);
                           }}
                           className="p-0.5 rounded hover:bg-light-surface-container-high text-light-on-surface-variant"
-                          title="تغییر نام"
+                          title="Rename"
                         >
                           <span className="material-symbols-outlined text-[14px]">edit</span>
                         </button>
@@ -210,7 +210,7 @@ export function WorkspaceSidebar() {
                           type="button"
                           onClick={() => deleteConversation(conv.id)}
                           className="p-0.5 rounded hover:bg-light-error-container text-light-on-surface-variant hover:text-light-error"
-                          title="حذف گفت‌وگو"
+                          title="Delete conversation"
                         >
                           <span className="material-symbols-outlined text-[14px]">delete</span>
                         </button>
@@ -221,17 +221,17 @@ export function WorkspaceSidebar() {
                   <div className="flex items-center justify-between gap-gutter-xs">
                     <p className="font-body text-body-sm text-light-on-surface-variant truncate">
                       {conv.hasPendingApproval
-                        ? "در انتظار تأیید ارجاع"
+                        ? "Awaiting delegation approval"
                         : isActive
-                        ? "مکالمه مشترک · فعال"
-                        : "ذخیره‌شده"}
+                        ? "Shared session · Active"
+                        : "Saved"}
                     </p>
                     <span
                       className={`font-label text-label-sm tabular-nums ${
                         isActive ? "text-light-primary" : "text-light-on-surface-variant"
                       }`}
                     >
-                      {conv.activeAgentCount} Agent
+                      {conv.activeAgentCount} {conv.activeAgentCount === 1 ? "Agent" : "Agents"}
                     </span>
                   </div>
                 </div>
@@ -250,7 +250,7 @@ export function WorkspaceSidebar() {
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               add
             </span>
-            <span>گفت‌وگوی جدید</span>
+            <span>New Conversation</span>
           </button>
 
           <button
@@ -262,10 +262,10 @@ export function WorkspaceSidebar() {
               <span className="material-symbols-outlined text-[17px] text-light-on-surface-variant">
                 settings
               </span>
-              <span>تنظیمات</span>
+              <span>Settings</span>
             </span>
             <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
-              {activeAgentCount} CLI فعال
+              {activeAgentCount} active {activeAgentCount === 1 ? "CLI" : "CLIs"}
             </span>
           </button>
         </div>

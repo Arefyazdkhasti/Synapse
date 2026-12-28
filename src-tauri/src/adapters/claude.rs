@@ -32,7 +32,7 @@ impl AgentAdapter for ClaudeAdapter {
                     executable_path: Some(exe.to_string_lossy().to_string()),
                     version: None,
                     authenticated: None,
-                    message: Some(format!("خطا در اجرای claude --version: {msg}")),
+                    message: Some(format!("Failed to run claude --version: {msg}")),
                 };
             }
             Err(e) => {
@@ -62,9 +62,9 @@ impl AgentAdapter for ClaudeAdapter {
                         version,
                         authenticated: Some(logged_in),
                         message: Some(if logged_in {
-                            format!("متصل ({method})")
+                            format!("Connected ({method})")
                         } else {
-                            "احراز هویت Claude انجام نشده است (`claude auth login`).".to_string()
+                            "Claude authentication required (`claude auth login`).".to_string()
                         }),
                     };
                 }
@@ -73,7 +73,7 @@ impl AgentAdapter for ClaudeAdapter {
                     executable_path: Some(exe.to_string_lossy().to_string()),
                     version,
                     authenticated: Some(false),
-                    message: Some("احراز هویت Claude نیاز به بررسی دارد.".to_string()),
+                    message: Some("Claude authentication needs attention.".to_string()),
                 }
             }
             Err(e) => AgentProbeResult {

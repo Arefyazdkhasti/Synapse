@@ -42,13 +42,13 @@ function CollapsibleInspectorSection({
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="w-full flex items-center justify-between gap-gutter-xs text-right group py-0.5 rounded hover:bg-light-surface-container/50 transition-colors"
+        className="w-full flex items-center justify-between gap-gutter-xs text-left group py-0.5 rounded hover:bg-light-surface-container/50 transition-colors"
       >
         <div className="flex items-center gap-1 min-w-0">
           <span className="material-symbols-outlined text-[15px] text-light-on-surface-variant transition-transform duration-150">
-            {open ? "expand_more" : "chevron_left"}
+            {open ? "expand_more" : "chevron_right"}
           </span>
-          <span className="font-label text-label-sm text-light-on-surface-variant" dir="ltr">
+          <span className="font-label text-label-sm text-light-on-surface-variant">
             {title}
           </span>
         </div>
@@ -83,14 +83,14 @@ export function InspectorPanel() {
   const totalConvTokens = usageStats.reduce((sum, u) => sum + u.totalTokens, 0);
 
   return (
-    <aside className="w-[272px] xl:w-[296px] h-full shrink-0 bg-light-surface-container-low border-r border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-lg overflow-y-auto">
+    <aside className="w-[272px] xl:w-[296px] h-full shrink-0 bg-light-surface-container-low border-l border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-lg overflow-y-auto">
       {/* Inspector Header + Pending Count + Close Button */}
       <div className="flex items-center justify-between gap-gutter-xs">
         <div className="flex items-center gap-gutter-xs">
           <h2 className="font-headline text-headline-md text-light-on-surface">Inspector</h2>
           <span
             role="status"
-            title="تأییدهای باز"
+            title="Pending approvals"
             className="inline-flex items-center justify-center min-w-[20px] h-5 px-gutter-xs rounded-full bg-light-primary/10 text-light-primary font-label text-label-sm tabular-nums"
           >
             {pendingDelegations.length}
@@ -99,11 +99,11 @@ export function InspectorPanel() {
         <button
           type="button"
           onClick={() => toggleInspector()}
-          title="بستن Inspector"
-          aria-label="بستن Inspector"
+          title="Close Inspector"
+          aria-label="Close Inspector"
           className="w-7 h-7 inline-flex items-center justify-center rounded hover:bg-light-surface-container text-light-on-surface-variant hover:text-light-on-surface transition-colors"
         >
-          <span className="material-symbols-outlined text-[16px]">chevron_left</span>
+          <span className="material-symbols-outlined text-[16px]">chevron_right</span>
         </button>
       </div>
 
@@ -191,14 +191,14 @@ export function InspectorPanel() {
             </div>
             <p className="font-body text-body-sm text-light-on-surface-variant text-pretty">
               {focusDelegation.permissionScope === "read-only"
-                ? `دسترسی ${agentDisplayName(focusDelegation.targetAgent)} محدود به خواندن مخزن است؛ تغییرات خودکار مجاز نیست.`
-                : `دسترسی نوشتن محدود به Workspace فعال است.`}
+                ? `${agentDisplayName(focusDelegation.targetAgent)} access is limited to read-only repository inspection; edits are disabled.`
+                : `Write access is scoped to the active workspace directory.`}
             </p>
             <div className="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant">
-              <span className="font-mono text-mono-sm text-light-on-surface-variant" dir="ltr">
+              <span className="font-mono text-mono-sm text-light-on-surface-variant">
                 policy: {detail?.conversation.approvalPolicy ?? "manual"}
               </span>
-              <span className="font-mono text-mono-sm text-light-on-surface-variant" dir="ltr">
+              <span className="font-mono text-mono-sm text-light-on-surface-variant">
                 scope: {focusDelegation.permissionScope}
               </span>
             </div>
@@ -206,13 +206,13 @@ export function InspectorPanel() {
         ) : (
           <div className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              درخواست ارجاع فعالی ثبت نشده است. هر همکاری بین Agentها پیش از اجرا نیاز به تأیید شما دارد.
+              No active delegation requests. Any cross-agent handoff requires your approval before execution.
             </p>
             <div className="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant">
-              <span className="font-mono text-mono-sm text-light-on-surface-variant" dir="ltr">
+              <span className="font-mono text-mono-sm text-light-on-surface-variant">
                 policy: manual
               </span>
-              <span className="font-mono text-mono-sm text-light-on-surface-variant" dir="ltr">
+              <span className="font-mono text-mono-sm text-light-on-surface-variant">
                 scope: read-only
               </span>
             </div>
@@ -224,7 +224,7 @@ export function InspectorPanel() {
       <CollapsibleInspectorSection
         title="CONTEXT SNAPSHOT"
         meta={
-          <span className="font-mono text-mono-sm text-light-on-surface-variant" dir="ltr">
+          <span className="font-mono text-mono-sm text-light-on-surface-variant">
             {latestSnapshot ? latestSnapshot.id : "—"}
           </span>
         }
@@ -234,17 +234,17 @@ export function InspectorPanel() {
           <button
             type="button"
             onClick={() => setInspectedSnapshot(latestSnapshot)}
-            className="w-full text-right rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm hover:bg-light-surface-container transition-colors duration-state-change ease-state-change cursor-pointer"
+            className="w-full text-left rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm hover:bg-light-surface-container transition-colors duration-state-change ease-state-change cursor-pointer"
           >
             <header className="w-full flex items-center justify-between gap-gutter-sm">
               <h3 className="font-headline text-headline-sm text-light-on-surface">
-                بسته Context ارسالی
+                Shared Context Bundle
               </h3>
-              <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" dir="ltr">
+              <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
                 {(latestSnapshot.byteSize / 1024).toFixed(1)} KB
               </span>
             </header>
-            <ul className="w-full flex flex-col gap-gutter-xs font-mono text-mono-sm text-light-on-surface-variant text-left" dir="ltr">
+            <ul className="w-full flex flex-col gap-gutter-xs font-mono text-mono-sm text-light-on-surface-variant text-left">
               {latestSnapshot.summaryItems.slice(0, 6).map((item, idx) => (
                 <li key={idx} className="truncate">
                   • {item}
@@ -255,7 +255,7 @@ export function InspectorPanel() {
         ) : (
           <div className="rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md">
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              با ارسال اولین پیام، بسته Context قابل بازبینی ساخته می‌شود.
+              Send your first message to generate an inspectable context snapshot.
             </p>
           </div>
         )}

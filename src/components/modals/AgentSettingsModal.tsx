@@ -42,10 +42,10 @@ export function AgentSettingsModal() {
         <header className="px-gutter-xl py-gutter-lg border-b border-light-outline-variant flex items-center justify-between">
           <div className="flex flex-col gap-0.5">
             <h2 className="font-headline text-headline-md text-light-on-surface">
-              تنظیمات Synapse
+              Synapse Settings
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              ظاهر برنامه، فونت فارسی و انگلیسی و مدیریت Agentهای محلی
+              Appearance, font preferences, default editor, notifications, and local AI CLIs
             </p>
           </div>
           <div className="flex items-center gap-gutter-sm">
@@ -59,13 +59,13 @@ export function AgentSettingsModal() {
               className="inline-flex items-center gap-1 px-gutter-md py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant font-label text-label-md text-light-on-surface hover:bg-light-surface-container disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-[16px]">refresh</span>
-              <span>{probingAgents || loadingModels ? "در حال بررسی..." : "بررسی مجدد CLIها و مدل‌ها"}</span>
+              <span>{probingAgents || loadingModels ? "Checking..." : "Recheck CLIs & Models"}</span>
             </button>
             <button
               type="button"
               onClick={() => setShowAgentSettings(false)}
               className="w-8 h-8 inline-flex items-center justify-center rounded hover:bg-light-surface-container text-light-on-surface"
-              aria-label="بستن"
+              aria-label="Close"
             >
               <span className="material-symbols-outlined text-[18px]">close</span>
             </button>
@@ -87,10 +87,10 @@ export function AgentSettingsModal() {
                   </span>
                   <div className="flex flex-col">
                     <span className="font-headline text-headline-sm text-light-on-surface">
-                      حالت تیره (Soft Obsidian Emerald)
+                      Dark Mode (Soft Obsidian Emerald)
                     </span>
                     <span className="font-body text-body-sm text-light-on-surface-variant">
-                      تم تیره نرم با رنگ سبز Emerald آرام برای کل برنامه و پنجره Mini
+                      Soft obsidian surface with calm Emerald accents across main & Mini windows
                     </span>
                   </div>
                 </div>
@@ -99,7 +99,7 @@ export function AgentSettingsModal() {
                   type="button"
                   role="switch"
                   aria-checked={isDark}
-                  aria-label="تغییر حالت تیره و روشن"
+                  aria-label="Toggle dark and light theme"
                   onClick={() => setTheme(isDark ? "light" : "dark")}
                   dir="ltr"
                   className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary ${
@@ -120,10 +120,10 @@ export function AgentSettingsModal() {
               <div className="pt-gutter-sm border-t border-light-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
                 <div className="flex flex-col">
                   <span className="font-headline text-headline-sm text-light-on-surface">
-                    فونت فارسی و متون
+                    Multilingual Text Font
                   </span>
                   <span className="font-body text-body-sm text-light-on-surface-variant" dir="ltr">
-                    English: Inter · Code: JetBrains Mono (SIL OFL)
+                    Primary: Inter · Multilingual fallback: bundled SIL fonts · Code: JetBrains Mono
                   </span>
                 </div>
 
@@ -144,10 +144,10 @@ export function AgentSettingsModal() {
               <div className="pt-gutter-sm border-t border-light-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
                 <div className="flex flex-col">
                   <span className="font-headline text-headline-sm text-light-on-surface">
-                    کد ادیتور پیش‌فرض
+                    Default Code Editor
                   </span>
                   <span className="font-body text-body-sm text-light-on-surface-variant">
-                    باز کردن مستقیم لینک فایل‌ها و خطوط کد در پاسخ Agentها
+                    Open referenced files and line numbers directly from agent responses
                   </span>
                 </div>
 
@@ -168,10 +168,10 @@ export function AgentSettingsModal() {
               <div className="pt-gutter-sm border-t border-light-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
                 <div className="flex flex-col">
                   <span className="font-headline text-headline-sm text-light-on-surface">
-                    اعلان‌های دسکتاپ macOS
+                    macOS Desktop Notifications
                   </span>
                   <span className="font-body text-body-sm text-light-on-surface-variant">
-                    {notifStatus ?? "ارسال اعلان در زمان نیاز به تصمیم یا اتمام پاسخ در پس‌زمینه"}
+                    {notifStatus ?? "Notify when an agent needs your decision or finishes in the background"}
                   </span>
                 </div>
                 <button
@@ -179,10 +179,10 @@ export function AgentSettingsModal() {
                   disabled={testingNotif}
                   onClick={async () => {
                     setTestingNotif(true);
-                    setNotifStatus("در حال ارسال اعلان آزمایشی...");
+                    setNotifStatus("Sending test notification...");
                     try {
                       const via = await api.sendTestNotification();
-                      setNotifStatus(`اعلان ارسال شد (${via})`);
+                      setNotifStatus(`Notification sent (${via})`);
                     } catch (err) {
                       setNotifStatus(
                         err instanceof Error ? err.message : String(err)
@@ -193,7 +193,7 @@ export function AgentSettingsModal() {
                   }}
                   className="px-gutter-md py-1.5 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-on-surface hover:bg-light-surface-container disabled:opacity-50 shrink-0"
                 >
-                  {testingNotif ? "در حال ارسال..." : "تست نوتیفیکیشن"}
+                  {testingNotif ? "Sending..." : "Test Notification"}
                 </button>
               </div>
             </div>
@@ -206,7 +206,7 @@ export function AgentSettingsModal() {
                 AGENTS & CLI PROVIDERS
               </span>
               <span className="font-label text-label-sm text-light-on-surface-variant">
-                Session مستقل
+                Independent Sessions
               </span>
             </div>
 
@@ -284,7 +284,7 @@ function AgentConfigRow({
     const selected = await open({
       multiple: false,
       directory: false,
-      title: `انتخاب فایل اجرایی ${agent.displayName}`,
+      title: `Select ${agent.displayName} Executable`,
     });
     if (typeof selected === "string") {
       setCustomPath(selected);
@@ -332,13 +332,13 @@ function AgentConfigRow({
           <span className={`font-label text-label-md ${label.colorClass}`}>{label.text}</span>
           <div className="flex items-center gap-gutter-xs">
             <span className="font-label text-label-sm text-light-on-surface-variant">
-              {enabled ? "فعال" : "غیرفعال"}
+              {enabled ? "Active" : "Disabled"}
             </span>
             <button
               type="button"
               role="switch"
               aria-checked={enabled}
-              aria-label={`فعال یا غیرفعال کردن ${agent.displayName}`}
+              aria-label={`Toggle ${agent.displayName}`}
               disabled={saving}
               onClick={handleToggleEnabled}
               dir="ltr"
@@ -379,7 +379,7 @@ function AgentConfigRow({
       <div className="flex flex-col gap-gutter-md">
         <label className="flex flex-col gap-1">
           <span className="font-label text-label-sm text-light-on-surface-variant">
-            مسیر فایل اجرایی (اختیاری)
+            Executable Path (Optional)
           </span>
           <div className="flex items-center gap-gutter-xs">
             <input
@@ -395,7 +395,7 @@ function AgentConfigRow({
               onClick={handleBrowse}
               className="px-gutter-sm py-1.5 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:bg-light-surface-container"
             >
-              انتخاب
+              Browse
             </button>
           </div>
         </label>
@@ -404,7 +404,7 @@ function AgentConfigRow({
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-gutter-sm">
             <span className="font-label text-label-sm text-light-on-surface-variant">
-              مدل فعال و قابلیت‌ها
+              Active Model & Capabilities
             </span>
             <button
               type="button"
@@ -413,14 +413,14 @@ function AgentConfigRow({
               className="inline-flex items-center gap-1 font-label text-label-sm text-light-primary hover:underline disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-[14px]">sync</span>
-              <span>بروزرسانی لیست مدل‌ها</span>
+              <span>Refresh Model List</span>
             </button>
           </div>
 
           <button
             type="button"
             onClick={() => setModelsOpen((v) => !v)}
-            className="w-full rounded bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-2 flex items-center justify-between gap-gutter-md text-right hover:border-light-primary/60 transition-colors"
+            className="w-full rounded bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-2 flex items-center justify-between gap-gutter-md text-left hover:border-light-primary/60 transition-colors"
           >
             <div className="flex flex-col gap-0.5 min-w-0">
               <div className="flex items-center gap-gutter-xs flex-wrap">
@@ -441,7 +441,7 @@ function AgentConfigRow({
                 ) : (
                   <>
                     <span className="font-label text-label-md text-light-on-surface font-medium">
-                      پیش‌فرض CLI
+                      CLI Default
                     </span>
                     {activeOption && (
                       <span
@@ -457,19 +457,19 @@ function AgentConfigRow({
               <span className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">
                 {activeOption?.bestFor ??
                   (model.trim()
-                    ? "مدل سفارشی انتخاب‌شده توسط شما"
-                    : "انتخاب مدل پیش‌فرض بر اساس تنظیمات خود CLI")}
+                    ? "Custom model selected by user"
+                    : "Uses the default model configured for this CLI")}
               </span>
             </div>
             <div className="flex items-center gap-1 shrink-0 text-light-primary">
               <span className="font-label text-label-sm">
                 {modelsOpen
-                  ? "بستن لیست"
+                  ? "Hide List"
                   : loadingModels && models.length === 0
-                  ? "در حال دریافت..."
+                  ? "Loading..."
                   : models.length > 0
-                  ? `انتخاب از ${models.length} مدل`
-                  : "انتخاب مدل"}
+                  ? `Choose from ${models.length} models`
+                  : "Select Model"}
               </span>
               <span className="material-symbols-outlined text-[18px]">
                 {modelsOpen ? "expand_less" : "expand_more"}
@@ -483,7 +483,7 @@ function AgentConfigRow({
                 <button
                   type="button"
                   onClick={() => void selectAndSaveModel("")}
-                  className={`w-full rounded px-gutter-sm py-2 text-right border transition-colors flex items-start justify-between gap-gutter-sm ${
+                  className={`w-full rounded px-gutter-sm py-2 text-left border transition-colors flex items-start justify-between gap-gutter-sm ${
                     !model.trim()
                       ? "bg-light-primary/10 border-light-primary"
                       : "bg-light-surface-container-low/50 border-transparent hover:bg-light-surface-container"
@@ -491,10 +491,10 @@ function AgentConfigRow({
                 >
                   <div className="flex flex-col gap-0.5">
                     <span className="font-label text-label-md text-light-on-surface">
-                      پیش‌فرض CLI (خودکار)
+                      CLI Default (Auto)
                     </span>
                     <span className="font-body text-body-sm text-light-on-surface-variant">
-                      اجازه می‌دهد خود {agent.displayName} مدل پیش‌فرض اکانت شما را انتخاب کند.
+                      Lets {agent.displayName} choose the default model configured on your account.
                     </span>
                   </div>
                   {!model.trim() && (
@@ -511,7 +511,7 @@ function AgentConfigRow({
                       key={opt.id}
                       type="button"
                       onClick={() => void selectAndSaveModel(opt.id)}
-                      className={`w-full rounded px-gutter-sm py-2 text-right border transition-colors flex items-start justify-between gap-gutter-sm ${
+                      className={`w-full rounded px-gutter-sm py-2 text-left border transition-colors flex items-start justify-between gap-gutter-sm ${
                         selected
                           ? "bg-light-primary/10 border-light-primary"
                           : "bg-light-surface-container-low/50 border-transparent hover:bg-light-surface-container"
@@ -529,7 +529,7 @@ function AgentConfigRow({
                           )}
                           {opt.isDefault && (
                             <span className="px-1.5 py-0.5 rounded-sm bg-light-surface-container text-[10px] font-label text-light-primary">
-                              پیشنهاد CLI
+                              CLI Recommended
                             </span>
                           )}
                         </div>
@@ -553,7 +553,7 @@ function AgentConfigRow({
                   dir="ltr"
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
-                  placeholder="یا نام مدل دلخواه را بنویسید..."
+                  placeholder="Or enter a custom model ID..."
                   className="flex-1 rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-sm py-1 font-mono text-mono-sm text-light-on-surface focus:border-light-primary focus:outline-none"
                 />
                 <button
@@ -562,7 +562,7 @@ function AgentConfigRow({
                   onClick={() => void selectAndSaveModel(model)}
                   className="px-gutter-sm py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container disabled:opacity-50"
                 >
-                  اعمال
+                  Apply
                 </button>
               </div>
             </div>
@@ -589,7 +589,7 @@ function AgentConfigRow({
           }}
           className="px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container disabled:opacity-50"
         >
-          {saving ? "در حال ذخیره..." : "ذخیره و بررسی"}
+          {saving ? "Saving..." : "Save & Check"}
         </button>
       </div>
     </div>

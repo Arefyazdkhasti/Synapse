@@ -3,20 +3,20 @@ import { emit } from "@tauri-apps/api/event";
 export type AppTheme = "light" | "dark";
 
 export const PERSIAN_FONT_OPTIONS = [
-  { id: "Vazirmatn", label: "وزیرمتن (Vazirmatn)" },
-  { id: "Estedad", label: "استعداد (Estedad)" },
-  { id: "Sahel", label: "ساحل (Sahel)" },
-  { id: "Shabnam", label: "شبنم (Shabnam)" },
-  { id: "Samim", label: "صمیم (Samim)" },
-  { id: "Parastoo", label: "پرستو (Parastoo)" },
-  { id: "Gandom", label: "گندم (Gandom)" },
-  { id: "Noto Naskh Arabic", label: "نوتو نسخ عربی (Noto Naskh Arabic)" },
+  { id: "Vazirmatn", label: "Vazirmatn" },
+  { id: "Estedad", label: "Estedad" },
+  { id: "Sahel", label: "Sahel" },
+  { id: "Shabnam", label: "Shabnam" },
+  { id: "Samim", label: "Samim" },
+  { id: "Parastoo", label: "Parastoo" },
+  { id: "Gandom", label: "Gandom" },
+  { id: "Noto Naskh Arabic", label: "Noto Naskh Arabic" },
 ] as const;
 
 export type PersianFont = (typeof PERSIAN_FONT_OPTIONS)[number]["id"];
 
 export const EDITOR_OPTIONS = [
-  { id: "auto", label: "تشخیص خودکار (Auto)" },
+  { id: "auto", label: "Auto-detect" },
   { id: "cursor", label: "Cursor" },
   { id: "vscode", label: "VS Code" },
   { id: "antigravity_ide", label: "Antigravity IDE" },
@@ -24,7 +24,7 @@ export const EDITOR_OPTIONS = [
   { id: "windsurf", label: "Windsurf" },
   { id: "zed", label: "Zed" },
   { id: "xcode", label: "Xcode" },
-  { id: "default", label: "پیش‌فرض macOS" },
+  { id: "default", label: "macOS Default" },
 ] as const;
 
 export type PreferredEditor = (typeof EDITOR_OPTIONS)[number]["id"];

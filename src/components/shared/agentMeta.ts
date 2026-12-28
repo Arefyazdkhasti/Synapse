@@ -43,24 +43,24 @@ export function agentStatusLabel(
   colorClass: string;
 } {
   if (!enabled) {
-    return { text: "غیرفعال", colorClass: "text-light-on-surface-variant opacity-70" };
+    return { text: "Disabled", colorClass: "text-light-on-surface-variant opacity-70" };
   }
   if (hasPendingDelegation && status === "available") {
-    return { text: "در انتظار تأیید", colorClass: "text-warning" };
+    return { text: "Awaiting Approval", colorClass: "text-warning" };
   }
   switch (status) {
     case "available":
-      return { text: "آماده", colorClass: "text-success" };
+      return { text: "Ready", colorClass: "text-success" };
     case "running":
-      return { text: "در حال اجرا", colorClass: "text-light-secondary" };
+      return { text: "Running", colorClass: "text-light-secondary" };
     case "authentication_required":
-      return { text: "نیاز به احراز هویت", colorClass: "text-warning" };
+      return { text: "Auth Required", colorClass: "text-warning" };
     case "not_installed":
-      return { text: "نصب نشده", colorClass: "text-light-on-surface-variant" };
+      return { text: "Not Installed", colorClass: "text-light-on-surface-variant" };
     case "configuration_error":
-      return { text: "خطای پیکربندی", colorClass: "text-light-error" };
+      return { text: "Config Error", colorClass: "text-light-error" };
     case "unavailable":
-      return { text: "آماده‌باش", colorClass: "text-light-on-surface-variant" };
+      return { text: "Standby", colorClass: "text-light-on-surface-variant" };
   }
 }
 
@@ -71,33 +71,33 @@ export function delegationStatusBadge(status: DelegationStatus): {
   switch (status) {
     case "pending":
       return {
-        text: "نیاز به تأیید",
+        text: "Approval Needed",
         className: "bg-light-surface-variant text-light-on-surface-variant",
       };
     case "approved":
     case "running":
       return {
-        text: "در حال اجرا",
+        text: "Running",
         className: "bg-light-secondary text-light-on-secondary",
       };
     case "completed":
       return {
-        text: "تأیید و اجرا شد",
-        className: "bg-light-tertiary text-light-on-tertiary",
+        text: "Completed",
+        className: "bg-light-tertiary-container text-light-on-tertiary-container",
       };
     case "rejected":
       return {
-        text: "رد شد",
+        text: "Rejected",
         className: "bg-light-error-container text-light-on-error-container",
       };
     case "failed":
       return {
-        text: "خطا در اجرا",
+        text: "Failed",
         className: "bg-light-error-container text-light-on-error-container",
       };
     case "cancelled":
       return {
-        text: "لغو شد",
+        text: "Cancelled",
         className: "bg-light-surface-container text-light-on-surface-variant",
       };
   }

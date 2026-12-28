@@ -116,7 +116,7 @@ fn resolve_target_path(raw_path: &str, workspace_root: Option<&str>) -> Result<P
     let expanded = if let Some(rest) = raw_path.strip_prefix("~/") {
         let home = std::env::var_os("HOME")
             .map(PathBuf::from)
-            .ok_or_else(|| "مسیر HOME پیدا نشد".to_string())?;
+            .ok_or_else(|| "Could not resolve HOME directory".to_string())?;
         home.join(rest)
     } else {
         PathBuf::from(raw_path)
@@ -126,7 +126,7 @@ fn resolve_target_path(raw_path: &str, workspace_root: Option<&str>) -> Result<P
         if expanded.exists() {
             return Ok(expanded);
         }
-        return Err(format!("فایل یافت نشد: {}", expanded.display()));
+        return Err(format!("File not found: {}", expanded.display()));
     }
 
     if let Some(root) = workspace_root.map(str::trim).filter(|s| !s.is_empty()) {
@@ -143,7 +143,7 @@ fn resolve_target_path(raw_path: &str, workspace_root: Option<&str>) -> Result<P
         }
     }
 
-    Err(format!("مسیر فایل پیدا نشد: {}", expanded.display()))
+    Err(format!("File path not found: {}", expanded.display()))
 }
 
 fn format_goto_arg(path: &Path, line: Option<u32>, column: Option<u32>) -> String {
@@ -179,7 +179,7 @@ fn spawn_goto_cli(cli: &Path, goto_arg: &str, use_goto_flag: bool) -> Result<(),
         .stderr(std::process::Stdio::null())
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("خطا در اجرای {}: {e}", cli.display()))
+        .map_err(|e| format!("Failed to launch {}: {e}", cli.display()))
 }
 
 fn open_with_macos_app(app_name: &str, path: &Path) -> Result<(), String> {
@@ -194,7 +194,7 @@ fn open_with_macos_app(app_name: &str, path: &Path) -> Result<(), String> {
     if status.success() {
         Ok(())
     } else {
-        Err(format!("برنامه {app_name} نصب یا باز نشد"))
+        Err(format!("{app_name} is not installed or could not be opened"))
     }
 }
 
@@ -207,7 +207,7 @@ pub fn open_file_in_editor(
 ) -> Result<String, String> {
     let parsed = parse_file_target(raw, explicit_line, explicit_col);
     if parsed.path.trim().is_empty() {
-        return Err("مسیر فایل خالی است".to_string());
+        return Err("File path is empty".to_string());
     }
     let resolved = resolve_target_path(&parsed.path, workspace_root)?;
     let goto_arg = format_goto_arg(&resolved, parsed.line, parsed.column);

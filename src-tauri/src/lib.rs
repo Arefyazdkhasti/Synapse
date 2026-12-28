@@ -310,10 +310,8 @@ mod tests {
                     let msg = err.to_string();
                     assert!(
                         msg.contains("quota")
-                            || msg.contains("سهمیه")
                             || msg.contains("eligible")
-                            || msg.contains("location")
-                            || msg.contains("موقعیت جغرافیایی"),
+                            || msg.contains("location"),
                         "Unexpected Gemini failure: {msg}"
                     );
                 }

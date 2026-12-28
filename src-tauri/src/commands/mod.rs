@@ -164,7 +164,7 @@ pub async fn create_conversation(
     let final_title = title
         .map(|t| t.trim().to_string())
         .filter(|t| !t.is_empty())
-        .unwrap_or_else(|| "گفت‌وگوی جدید".to_string());
+        .unwrap_or_else(|| "New Conversation".to_string());
 
     let conv = state
         .repo
@@ -195,7 +195,7 @@ pub async fn rename_conversation(
 ) -> Result<(), String> {
     let clean = title.trim();
     if clean.is_empty() {
-        return Err("عنوان گفت‌وگو نمی‌تواند خالی باشد.".to_string());
+        return Err("Conversation title cannot be empty.".to_string());
     }
     state
         .repo
@@ -230,7 +230,7 @@ pub async fn get_conversation_detail(
         .get_conversation_detail(&conversation_id)
         .await
         .map_err(|e| e.to_string())?
-        .ok_or_else(|| "گفت‌وگو یافت نشد.".to_string())
+        .ok_or_else(|| "Conversation not found.".to_string())
 }
 
 #[tauri::command]
@@ -402,8 +402,8 @@ pub async fn send_test_notification(app: AppHandle) -> Result<String, String> {
     tokio::task::spawn_blocking(move || {
         crate::infrastructure::notifications::send_desktop_notification(
             &app,
-            "Synapse · تست نوتیفیکیشن",
-            "اعلان‌های دسکتاپ Synapse با موفقیت متصل و فعال هستند.",
+            "Synapse · Test Notification",
+            "Synapse desktop notifications are connected and working.",
         )
     })
     .await

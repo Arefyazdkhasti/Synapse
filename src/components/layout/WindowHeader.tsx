@@ -24,11 +24,12 @@ export function WindowHeader() {
       data-tauri-drag-region
       className="h-12 shrink-0 px-gutter-lg bg-light-surface-container-low border-b border-light-outline-variant flex items-center justify-between gap-gutter-lg select-none"
     >
-      <div className="flex items-center gap-gutter-md min-w-0" data-tauri-drag-region>
+      {/* Left side in LTR: leave 72px clearance on the left edge for native macOS Overlay traffic lights */}
+      <div className="flex items-center gap-gutter-md min-w-0 pl-[72px]" data-tauri-drag-region>
         <button
           type="button"
           onClick={() => toggleSidebar()}
-          title={showSidebar ? "پنهان‌کردن سایدبار" : "نمایش سایدبار"}
+          title={showSidebar ? "Hide sidebar" : "Show sidebar"}
           className={`w-7 h-7 inline-flex items-center justify-center rounded border transition-colors duration-state-change ${
             showSidebar
               ? "bg-light-surface-container-lowest border-light-outline-variant text-light-on-surface"
@@ -38,12 +39,12 @@ export function WindowHeader() {
           <span className="material-symbols-outlined text-[16px]">dock_to_right</span>
         </button>
 
-        <div className="flex items-center gap-gutter-sm shrink-0" dir="ltr">
+        <div className="flex items-center gap-gutter-sm shrink-0">
           <span className="font-headline text-headline-sm text-light-on-surface">
             Synapse
           </span>
           <span className="px-gutter-sm py-0.5 rounded-sm bg-light-surface-container text-light-on-surface-variant font-mono text-mono-sm">
-            macOS · v0.1
+            macOS · v0.2
           </span>
         </div>
         <span className="text-light-outline-variant" aria-hidden="true">
@@ -53,18 +54,17 @@ export function WindowHeader() {
           <span className="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">
             folder_open
           </span>
-          <span className="font-mono text-mono-sm truncate max-w-[340px]" dir="ltr">
+          <span className="font-mono text-mono-sm truncate max-w-[340px]">
             {activeWorkspace ? activeWorkspace.rootPath : "No workspace selected"}
           </span>
         </div>
       </div>
 
-      {/* Left side in RTL: leave 72px clearance on the left edge for native macOS Overlay traffic lights */}
-      <div className="flex items-center gap-gutter-sm shrink-0 pl-[72px]">
+      <div className="flex items-center gap-gutter-sm shrink-0">
         <button
           type="button"
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-          title={theme === "dark" ? "تغییر به حالت روشن" : "تغییر به حالت تیره"}
+          title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
           className="w-7 h-7 inline-flex items-center justify-center rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
         >
           <span className="material-symbols-outlined text-[16px]">
@@ -75,7 +75,7 @@ export function WindowHeader() {
         <button
           type="button"
           onClick={() => toggleMini()}
-          title="نمایش یا پنهان‌کردن پنجره شناور Mini Synapse"
+          title="Show or hide floating Synapse Mini window"
           className={`flex items-center gap-1 px-gutter-sm py-gutter-xs rounded border font-label text-label-sm transition-colors duration-state-change ease-state-change ${
             miniVisible
               ? "bg-light-primary text-light-on-primary border-light-primary"
@@ -83,14 +83,14 @@ export function WindowHeader() {
           }`}
         >
           <span className="material-symbols-outlined text-[15px]">picture_in_picture_alt</span>
-          <span dir="ltr">Mini</span>
+          <span>Mini</span>
         </button>
 
         <button
           type="button"
           onClick={() => setShowAgentSettings(true)}
           className="flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
-          title="مدیریت CLIها و وضعیت اتصال"
+          title="Manage CLIs and connection status"
         >
           <span
             role="status"
@@ -100,14 +100,14 @@ export function WindowHeader() {
             }`}
           />
           <span className="font-label text-label-sm text-light-on-surface">
-            SQLite Local · {connectedCount} CLI متصل
+            SQLite Local · {connectedCount} {connectedCount === 1 ? "CLI" : "CLIs"} connected
           </span>
         </button>
 
         <button
           type="button"
           onClick={() => toggleInspector()}
-          title={showInspector ? "بستن پنل Inspector" : "باز کردن پنل Inspector"}
+          title={showInspector ? "Hide Inspector panel" : "Show Inspector panel"}
           className={`h-7 inline-flex items-center gap-1 px-gutter-sm rounded border font-label text-label-sm transition-colors duration-state-change ${
             showInspector
               ? "bg-light-surface-container-lowest border-light-outline-variant text-light-on-surface"
@@ -115,7 +115,7 @@ export function WindowHeader() {
           }`}
         >
           <span className="material-symbols-outlined text-[15px]">dock_to_left</span>
-          <span dir="ltr">Inspector</span>
+          <span>Inspector</span>
         </button>
       </div>
     </header>

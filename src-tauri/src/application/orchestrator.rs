@@ -113,14 +113,14 @@ pub async fn send_user_message(
 ) -> Result<(), String> {
     let (route_target, prompt_body) = parse_route_from_input(&raw_content, selected_agent);
     if prompt_body.trim().is_empty() {
-        return Err("متن پیام نمی‌تواند خالی باشد.".to_string());
+        return Err("Message cannot be empty.".to_string());
     }
 
     let summary = repo
         .get_conversation_summary(&conversation_id)
         .await
         .map_err(|e| e.to_string())?
-        .ok_or_else(|| "گفت‌وگو یافت نشد.".to_string())?;
+        .ok_or_else(|| "Conversation not found.".to_string())?;
 
     let workspace = if let Some(ref ws_id) = summary.workspace_id {
         repo.get_workspace(ws_id).await.map_err(|e| e.to_string())?
@@ -136,15 +136,15 @@ pub async fn send_user_message(
                 .iter()
                 .find(|a| a.id == provider)
                 .cloned()
-                .ok_or_else(|| format!("Agent {} یافت نشد.", provider.display_name()))?;
+                .ok_or_else(|| format!("Agent {} not found.", provider.display_name()))?;
             if !info.enabled {
-                return Err(format!("{} در تنظیمات غیرفعال شده است.", info.display_name));
+                return Err(format!("{} is disabled in Settings.", info.display_name));
             }
             if info.status != AgentStatus::Available {
                 let reason = info
                     .status_message
-                    .unwrap_or_else(|| "Agent در دسترس نیست.".to_string());
-                return Err(format!("{} آماده نیست: {}", info.display_name, reason));
+                    .unwrap_or_else(|| "Agent is unavailable.".to_string());
+                return Err(format!("{} is not ready: {}", info.display_name, reason));
             }
             vec![info]
         }
@@ -155,7 +155,7 @@ pub async fn send_user_message(
                 .cloned()
                 .collect();
             if available.is_empty() {
-                return Err("هیچ CLI فعال و آماده‌ای برای اجرا یافت نشد.".to_string());
+                return Err("No active and ready CLI agents found.".to_string());
             }
             available
         }
@@ -170,7 +170,7 @@ pub async fn send_user_message(
     // Auto-title conversation if it is still the default title and this is the first user message
     let existing_events = repo.list_events(&conversation_id).await.map_err(|e| e.to_string())?;
     if !existing_events.iter().any(|e| e.event_type == "message.created")
-        && (summary.title == "گفت‌وگوی جدید" || summary.title == "New Conversation")
+        && summary.title == "New Conversation"
     {
         let auto_title: String = prompt_body.chars().take(42).collect();
         let _ = repo.rename_conversation(&conversation_id, &auto_title).await;
@@ -225,10 +225,10 @@ pub async fn approve_delegation(
         .get_delegation(&delegation_id)
         .await
         .map_err(|e| e.to_string())?
-        .ok_or_else(|| "درخواست ارجاع یافت نشد.".to_string())?;
+        .ok_or_else(|| "Delegation request not found.".to_string())?;
 
     if del.status != DelegationStatus::Pending {
-        return Err("این درخواست قبلاً بررسی شده است.".to_string());
+        return Err("This delegation request has already been processed.".to_string());
     }
 
     let agents = agent_service::probe_all_agents(&repo, &process_manager).await?;
@@ -236,17 +236,17 @@ pub async fn approve_delegation(
         .iter()
         .find(|a| a.id == del.target_agent)
         .cloned()
-        .ok_or_else(|| "Agent مقصد یافت نشد.".to_string())?;
+        .ok_or_else(|| "Target agent not found.".to_string())?;
 
     if !target_info.enabled {
-        return Err(format!("{} در تنظیمات غیرفعال شده است.", target_info.display_name));
+        return Err(format!("{} is disabled in Settings.", target_info.display_name));
     }
 
     if target_info.status != AgentStatus::Available {
         let msg = target_info
             .status_message
-            .unwrap_or_else(|| "Agent مقصد آماده اجرا نیست.".to_string());
-        return Err(format!("{} آماده نیست: {}", target_info.display_name, msg));
+            .unwrap_or_else(|| "Target agent is not ready.".to_string());
+        return Err(format!("{} is not ready: {}", target_info.display_name, msg));
     }
 
     repo.update_delegation_status(&del.id, DelegationStatus::Approved, None)
@@ -325,10 +325,10 @@ pub async fn reject_delegation(
         .get_delegation(&delegation_id)
         .await
         .map_err(|e| e.to_string())?
-        .ok_or_else(|| "درخواست ارجاع یافت نشد.".to_string())?;
+        .ok_or_else(|| "Delegation request not found.".to_string())?;
 
     if del.status != DelegationStatus::Pending {
-        return Err("این درخواست قبلاً بررسی شده است.".to_string());
+        return Err("This delegation request has already been processed.".to_string());
     }
 
     repo.update_delegation_status(&del.id, DelegationStatus::Rejected, None)
@@ -563,7 +563,7 @@ fn spawn_agent_turn(
                 let _ = tx
                     .send(NormalizedAgentEvent::ToolActivity {
                         tool_name: "session".to_string(),
-                        summary: "نشست قبلی یافت نشد؛ شروع نشست تازه...".to_string(),
+                        summary: "Previous session not found; starting a fresh session...".to_string(),
                         status: ToolStatus::Completed,
                     })
                     .await;
@@ -636,13 +636,13 @@ fn spawn_agent_turn(
                         .final_text
                         .lines()
                         .find(|l| !l.trim().is_empty())
-                        .unwrap_or("پاسخ جدید آماده است.")
+                        .unwrap_or("New response is ready.")
                         .chars()
                         .take(120)
                         .collect();
                     notify_if_unfocused(
                         &app,
-                        &format!("Synapse · {} پاسخ داد", agent_info.display_name),
+                        &format!("Synapse · {} responded", agent_info.display_name),
                         &preview,
                     );
                 }
@@ -868,7 +868,7 @@ async fn fail_turn(
     let preview: String = error_message.chars().take(120).collect();
     notify_if_unfocused(
         app,
-        &format!("Synapse · خطا در {}", agent_id.display_name()),
+        &format!("Synapse · Error in {}", agent_id.display_name()),
         &preview,
     );
     Ok(())
@@ -896,7 +896,7 @@ fn notify_decision_needed(app: &AppHandle, del: &DelegationRequest) {
     );
 
     let title = format!(
-        "Synapse · نیاز به تصمیم شما ({} → {})",
+        "Synapse · Decision needed ({} -> {})",
         del.source_agent.display_name(),
         del.target_agent.display_name()
     );
