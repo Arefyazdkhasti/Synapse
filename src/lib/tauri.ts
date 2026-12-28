@@ -8,6 +8,7 @@ import {
   ContextSnapshotSchema,
   ConversationDetailSchema,
   ConversationSummarySchema,
+  RouteRecommendationSchema,
   WorkspaceSchema,
   type AgentInfo,
   type AgentModelOption,
@@ -20,6 +21,7 @@ import {
   type DecisionNeededEvent,
   type ExecutionStateChangedEvent,
   type LiveStatusPayload,
+  type RouteRecommendation,
   type StreamDeltaEvent,
   type ToolActivityEvent,
   type Workspace,
@@ -105,8 +107,22 @@ export const api = {
     selectedAgent: AgentProvider | null;
     selectedFiles: string[];
     executionScope?: "read-only" | "workspace-write";
+    autoRoute?: boolean;
+    modelOverride?: string | null;
+    useAiRouter?: boolean;
   }): Promise<void> {
     await invoke("send_message", params);
+  },
+
+  async recommendRoute(params: {
+    prompt: string;
+    currentAgent: AgentProvider | null;
+    selectedFiles: string[];
+    executionScope?: "read-only" | "workspace-write";
+    allowAiFallback?: boolean;
+  }): Promise<RouteRecommendation> {
+    const raw = await invoke("recommend_route", params);
+    return RouteRecommendationSchema.parse(raw);
   },
 
   async cancelConversationExecutions(conversationId: string): Promise<number> {

@@ -1,14 +1,16 @@
 use crate::adapters::{get_adapter, AdapterError, AgentTurnRequest, NormalizedAgentEvent, ToolStatus};
-use crate::application::{agent_service, context_builder};
+use crate::application::{agent_service, context_builder, router_engine};
 use crate::domain::{
-    ActorKind, AgentInfo, AgentProvider, AgentStatus, CanonicalEvent, ContextSnapshot,
-    DelegationRequest, DelegationStatus, ExecutionScope, Workspace,
+    ActorKind, AgentInfo, AgentModelOption, AgentProvider, AgentStatus, CanonicalEvent,
+    ContextSnapshot, DelegationRequest, DelegationStatus, ExecutionScope, RouteRecommendation,
+    Workspace,
 };
 use crate::infrastructure::notifications;
 use crate::infrastructure::process_manager::ProcessManager;
 use crate::infrastructure::repositories::Repository;
 use serde::Serialize;
 use serde_json::json;
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::Instant;
 use tauri::{AppHandle, Emitter, Manager, UserAttentionType};
@@ -57,11 +59,34 @@ pub struct ExecutionStateChangedEvent {
 
 pub enum RouteTarget {
     Single(AgentProvider),
+    Auto,
     AllAvailable,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct SendMessageOptions {
+    pub auto_route: bool,
+    pub model_override: Option<String>,
+    pub use_ai_router: bool,
+    pub model_cache: HashMap<AgentProvider, Vec<AgentModelOption>>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TurnRoutingMeta {
+    pub auto_routed: bool,
+    pub model_id: String,
+    pub model_display_name: String,
+    pub reason: String,
+    pub cost_comparison: String,
+    pub source: String,
 }
 
 pub fn parse_route_from_input(raw_input: &str, selected_agent: Option<AgentProvider>) -> (RouteTarget, String) {
     let trimmed = raw_input.trim();
+    if let Some(rest) = strip_command_prefix(trimmed, "/auto") {
+        return (RouteTarget::Auto, rest);
+    }
     if let Some(rest) = strip_command_prefix(trimmed, "/gemini") {
         return (RouteTarget::Single(AgentProvider::Gemini), rest);
     }
@@ -101,6 +126,7 @@ fn strip_command_prefix(input: &str, cmd: &str) -> Option<String> {
     None
 }
 
+#[allow(clippy::too_many_arguments)]
 pub async fn send_user_message(
     app: AppHandle,
     repo: Repository,
@@ -110,8 +136,9 @@ pub async fn send_user_message(
     selected_agent: Option<AgentProvider>,
     selected_files: Vec<String>,
     execution_scope: Option<ExecutionScope>,
+    options: SendMessageOptions,
 ) -> Result<(), String> {
-    let (route_target, prompt_body) = parse_route_from_input(&raw_content, selected_agent);
+    let (parsed_target, prompt_body) = parse_route_from_input(&raw_content, selected_agent);
     if prompt_body.trim().is_empty() {
         return Err("Message cannot be empty.".to_string());
     }
@@ -129,10 +156,24 @@ pub async fn send_user_message(
     };
 
     let agents = agent_service::probe_all_agents(&repo, &process_manager).await?;
+    let scope = execution_scope.unwrap_or(ExecutionScope::WorkspaceWrite);
+
+    // Explicit slash command other than plain prompt overrides auto_route toggle;
+    // otherwise Composer's auto_route flag enables Auto routing.
+    let explicit_slash = raw_content.trim_start().starts_with('/');
+    let route_target = if matches!(parsed_target, RouteTarget::Auto)
+        || (options.auto_route && !explicit_slash)
+    {
+        RouteTarget::Auto
+    } else {
+        parsed_target
+    };
+
+    let mut auto_recommendation: Option<RouteRecommendation> = None;
 
     let targets: Vec<AgentInfo> = match route_target {
         RouteTarget::Single(provider) => {
-            let info = agents
+            let mut info = agents
                 .iter()
                 .find(|a| a.id == provider)
                 .cloned()
@@ -146,6 +187,33 @@ pub async fn send_user_message(
                     .unwrap_or_else(|| "Agent is unavailable.".to_string());
                 return Err(format!("{} is not ready: {}", info.display_name, reason));
             }
+            if let Some(ref model_ovr) = options.model_override {
+                let trimmed_model = model_ovr.trim();
+                if !trimmed_model.is_empty() {
+                    info.default_model = Some(trimmed_model.to_string());
+                }
+            }
+            vec![info]
+        }
+        RouteTarget::Auto => {
+            let rec = router_engine::recommend_route(
+                &prompt_body,
+                &agents,
+                &options.model_cache,
+                selected_agent,
+                &selected_files,
+                scope,
+                options.use_ai_router,
+            )
+            .await?;
+
+            let mut info = agents
+                .iter()
+                .find(|a| a.id == rec.agent_id)
+                .cloned()
+                .ok_or_else(|| format!("Agent {} not found.", rec.agent_name))?;
+            info.default_model = Some(rec.model_id.clone());
+            auto_recommendation = Some(rec);
             vec![info]
         }
         RouteTarget::AllAvailable => {
@@ -176,6 +244,31 @@ pub async fn send_user_message(
         let _ = repo.rename_conversation(&conversation_id, &auto_title).await;
     }
 
+    let routing_meta = auto_recommendation.as_ref().map(|rec| TurnRoutingMeta {
+        auto_routed: true,
+        model_id: rec.model_id.clone(),
+        model_display_name: rec.model_display_name.clone(),
+        reason: rec.reason.clone(),
+        cost_comparison: rec.cost_comparison.clone(),
+        source: rec.source.clone(),
+    }).or_else(|| {
+        options.model_override.as_ref().and_then(|m| {
+            let clean = m.trim();
+            if clean.is_empty() {
+                None
+            } else {
+                Some(TurnRoutingMeta {
+                    auto_routed: false,
+                    model_id: clean.to_string(),
+                    model_display_name: clean.to_string(),
+                    reason: "Selected via Synapse Route Advisor".to_string(),
+                    cost_comparison: String::new(),
+                    source: "advisor".to_string(),
+                })
+            }
+        })
+    });
+
     let user_evt = repo
         .append_event(
             &conversation_id,
@@ -187,14 +280,13 @@ pub async fn send_user_message(
                 "content": raw_content,
                 "promptBody": prompt_body,
                 "selectedFiles": selected_files,
-                "routedTo": targets.iter().map(|t| t.id.as_str()).collect::<Vec<_>>()
+                "routedTo": targets.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(),
+                "routingMeta": routing_meta,
             }),
         )
         .await
         .map_err(|e| e.to_string())?;
     emit_event(&app, &user_evt);
-
-    let scope = execution_scope.unwrap_or(ExecutionScope::WorkspaceWrite);
 
     for target in targets {
         spawn_agent_turn(
@@ -209,6 +301,7 @@ pub async fn send_user_message(
             connected_peers.clone(),
             scope,
             None,
+            routing_meta.clone(),
         );
     }
 
@@ -311,6 +404,7 @@ pub async fn approve_delegation(
         connected_peers,
         del.permission_scope,
         Some(del),
+        None,
     );
 
     Ok(())
@@ -368,6 +462,7 @@ fn spawn_agent_turn(
     connected_peers: Vec<AgentProvider>,
     scope: ExecutionScope,
     delegation: Option<DelegationRequest>,
+    routing_meta: Option<TurnRoutingMeta>,
 ) {
     tokio::spawn(async move {
         let execution_id = format!("exec_{}", Uuid::new_v4().simple());
@@ -623,6 +718,7 @@ fn spawn_agent_turn(
                             "transport": outcome.transport_used,
                             "contextSnapshotId": built.snapshot.id,
                             "delegationId": delegation.as_ref().map(|d| d.id.clone()),
+                            "routingMeta": routing_meta,
                         }),
                     )
                     .await

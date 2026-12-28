@@ -34,6 +34,7 @@ pub fn run() {
             app.manage(AppState {
                 repo,
                 process_manager: ProcessManager::new(),
+                model_cache: tokio::sync::RwLock::new(std::collections::HashMap::new()),
             });
 
             if let Some(mini_win) = app.get_webview_window("mini") {
@@ -57,6 +58,7 @@ pub fn run() {
             commands::delete_conversation,
             commands::get_conversation_detail,
             commands::send_message,
+            commands::recommend_route,
             commands::cancel_conversation_executions,
             commands::approve_delegation,
             commands::reject_delegation,
@@ -108,6 +110,10 @@ mod tests {
         let (target3, body3) = orchestrator::parse_route_from_input("/all Compare options", None);
         assert!(matches!(target3, orchestrator::RouteTarget::AllAvailable));
         assert_eq!(body3, "Compare options");
+
+        let (target_auto, body_auto) = orchestrator::parse_route_from_input("/auto Pick best model for this fix", Some(AgentProvider::Gemini));
+        assert!(matches!(target_auto, orchestrator::RouteTarget::Auto));
+        assert_eq!(body_auto, "Pick best model for this fix");
     }
 
     #[tokio::test]

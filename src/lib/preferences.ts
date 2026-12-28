@@ -32,6 +32,8 @@ export type PreferredEditor = (typeof EDITOR_OPTIONS)[number]["id"];
 const THEME_KEY = "synapse.theme";
 const FONT_KEY = "synapse.persianFont";
 const EDITOR_KEY = "synapse.preferredEditor";
+const HYBRID_AI_ROUTER_KEY = "synapse.hybridAiRouter";
+const ADVISOR_MODE_KEY = "synapse.advisorMode";
 
 export function loadSavedTheme(): AppTheme {
   try {
@@ -70,6 +72,42 @@ export function loadSavedEditor(): PreferredEditor {
 export function saveSavedEditor(editor: PreferredEditor) {
   try {
     localStorage.setItem(EDITOR_KEY, editor);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function loadSavedHybridAiRouter(): boolean {
+  try {
+    const val = localStorage.getItem(HYBRID_AI_ROUTER_KEY);
+    if (val === "false") return false;
+  } catch {
+    // ignore storage errors
+  }
+  return true;
+}
+
+export function saveSavedHybridAiRouter(enabled: boolean) {
+  try {
+    localStorage.setItem(HYBRID_AI_ROUTER_KEY, String(enabled));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function loadSavedAdvisorMode(): boolean {
+  try {
+    const val = localStorage.getItem(ADVISOR_MODE_KEY);
+    if (val === "false") return false;
+  } catch {
+    // ignore storage errors
+  }
+  return true;
+}
+
+export function saveSavedAdvisorMode(enabled: boolean) {
+  try {
+    localStorage.setItem(ADVISOR_MODE_KEY, String(enabled));
   } catch {
     // ignore storage errors
   }

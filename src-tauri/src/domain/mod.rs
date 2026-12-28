@@ -316,3 +316,20 @@ pub struct AgentModelOption {
     pub best_for: String,
     pub is_default: bool,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RouteRecommendation {
+    pub agent_id: AgentProvider,
+    pub agent_name: String,
+    pub model_id: String,
+    pub model_display_name: String,
+    pub reason: String,
+    pub cost_comparison: String,
+    pub cost_tier: String,
+    pub source: String,
+    pub confidence: f32,
+    pub is_better_than_current: bool,
+    pub current_agent_id: Option<AgentProvider>,
+    pub current_model_id: Option<String>,
+}

@@ -20,6 +20,7 @@ export function AgentSettingsModal() {
   const theme = useAppStore((s) => s.theme);
   const persianFont = useAppStore((s) => s.persianFont);
   const preferredEditor = useAppStore((s) => s.preferredEditor);
+  const hybridAiRouter = useAppStore((s) => s.hybridAiRouter);
 
   const setShowAgentSettings = useAppStore((s) => s.setShowAgentSettings);
   const refreshAgents = useAppStore((s) => s.refreshAgents);
@@ -28,6 +29,7 @@ export function AgentSettingsModal() {
   const setTheme = useAppStore((s) => s.setTheme);
   const setPersianFont = useAppStore((s) => s.setPersianFont);
   const setPreferredEditor = useAppStore((s) => s.setPreferredEditor);
+  const setHybridAiRouter = useAppStore((s) => s.setHybridAiRouter);
 
   const [notifStatus, setNotifStatus] = useState<string | null>(null);
   const [testingNotif, setTestingNotif] = useState(false);
@@ -194,6 +196,37 @@ export function AgentSettingsModal() {
                   className="px-gutter-md py-1.5 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-on-surface hover:bg-light-surface-container disabled:opacity-50 shrink-0"
                 >
                   {testingNotif ? "Sending..." : "Test Notification"}
+                </button>
+              </div>
+
+              {/* Hybrid AI Router Fallback */}
+              <div className="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between gap-gutter-md">
+                <div className="flex flex-col">
+                  <span className="font-headline text-headline-sm text-light-on-surface">
+                    Hybrid AI Router Fallback
+                  </span>
+                  <span className="font-body text-body-sm text-light-on-surface-variant">
+                    Uses instant local scoring by default; consults a fast active CLI when a prompt is ambiguous
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={hybridAiRouter}
+                  aria-label="Toggle Hybrid AI Router Fallback"
+                  onClick={() => setHybridAiRouter(!hybridAiRouter)}
+                  dir="ltr"
+                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary ${
+                    hybridAiRouter
+                      ? "bg-light-primary border-light-primary"
+                      : "bg-light-surface-dim border-light-outline-variant"
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-3.5 w-3.5 transform rounded-full bg-light-on-primary shadow-sm transition-transform duration-state-change ease-state-change ${
+                      hybridAiRouter ? "translate-x-4" : "translate-x-0.5"
+                    }`}
+                  />
                 </button>
               </div>
             </div>

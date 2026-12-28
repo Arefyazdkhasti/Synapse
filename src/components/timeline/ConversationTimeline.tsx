@@ -389,13 +389,23 @@ export function ConversationTimeline() {
                   const agentId = (ev.payload.agentId ?? ev.actorId) as AgentProvider;
                   const content = String(ev.payload.content ?? "");
                   const transport = String(ev.payload.transport ?? "cli");
+                  const routingMeta = ev.payload.routingMeta as
+                    | {
+                        autoRouted?: boolean;
+                        modelId?: string;
+                        modelDisplayName?: string;
+                        reason?: string;
+                        source?: string;
+                      }
+                    | null
+                    | undefined;
                   return (
                     <article
                       key={ev.id}
                       className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md"
                     >
                       <header className="flex items-center justify-between gap-gutter-sm">
-                        <div className="flex items-center gap-gutter-sm">
+                        <div className="flex items-center gap-gutter-sm flex-wrap">
                           <span
                             className={`w-2.5 h-2.5 rounded-full ${agentDotClass(agentId)}`}
                             aria-hidden="true"
@@ -409,6 +419,21 @@ export function ConversationTimeline() {
                           >
                             <span>Completed</span>
                           </span>
+                          {routingMeta?.modelId && (
+                            <span
+                              title={routingMeta.reason ?? ""}
+                              className="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-light-primary/10 border border-light-primary/25 text-light-primary font-mono text-[11px] whitespace-nowrap"
+                              dir="ltr"
+                            >
+                              <span className="material-symbols-outlined text-[12px]">
+                                {routingMeta.autoRouted ? "auto_awesome" : "tips_and_updates"}
+                              </span>
+                              <span>
+                                {routingMeta.autoRouted ? "Auto · " : ""}
+                                {routingMeta.modelDisplayName ?? routingMeta.modelId}
+                              </span>
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-center gap-gutter-sm">
                           <CopyButton text={content} />

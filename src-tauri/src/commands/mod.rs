@@ -1,8 +1,10 @@
 use crate::adapters::model_catalog;
-use crate::application::{agent_service, editor_service, orchestrator, workspace_service};
+use crate::application::{
+    agent_service, editor_service, orchestrator, router_engine, workspace_service,
+};
 use crate::domain::{
     ActorKind, AgentInfo, AgentModelOption, AgentProvider, BootstrapPayload, ConversationDetail,
-    ConversationSummary, DelegationRequest, Workspace,
+    ConversationSummary, DelegationRequest, RouteRecommendation, Workspace,
 };
 use crate::infrastructure::process_manager::ProcessManager;
 use crate::infrastructure::repositories::Repository;
@@ -10,10 +12,12 @@ use serde::Serialize;
 use serde_json::json;
 use std::collections::HashMap;
 use tauri::{AppHandle, Emitter, Manager, State};
+use tokio::sync::RwLock;
 
 pub struct AppState {
     pub repo: Repository,
     pub process_manager: ProcessManager,
+    pub model_cache: RwLock<HashMap<AgentProvider, Vec<AgentModelOption>>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -95,7 +99,9 @@ pub async fn list_agent_models(
         .into_iter()
         .find(|c| c.agent_id == agent_id.as_str())
         .and_then(|c| c.custom_executable_path);
-    Ok(model_catalog::list_models_for_provider(agent_id, custom_path.as_deref()).await)
+    let models = model_catalog::list_models_for_provider(agent_id, custom_path.as_deref()).await;
+    state.model_cache.write().await.insert(agent_id, models.clone());
+    Ok(models)
 }
 
 #[tauri::command]
@@ -121,6 +127,7 @@ pub async fn list_all_agent_models(
             map.insert(provider, models);
         }
     }
+    *state.model_cache.write().await = map.clone();
     Ok(map)
 }
 
@@ -234,6 +241,7 @@ pub async fn get_conversation_detail(
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn send_message(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -242,7 +250,11 @@ pub async fn send_message(
     selected_agent: Option<AgentProvider>,
     selected_files: Vec<String>,
     execution_scope: Option<crate::domain::ExecutionScope>,
+    auto_route: Option<bool>,
+    model_override: Option<String>,
+    use_ai_router: Option<bool>,
 ) -> Result<(), String> {
+    let model_cache = state.model_cache.read().await.clone();
     orchestrator::send_user_message(
         app,
         state.repo.clone(),
@@ -252,6 +264,35 @@ pub async fn send_message(
         selected_agent,
         selected_files,
         execution_scope,
+        orchestrator::SendMessageOptions {
+            auto_route: auto_route.unwrap_or(false),
+            model_override,
+            use_ai_router: use_ai_router.unwrap_or(true),
+            model_cache,
+        },
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn recommend_route(
+    state: State<'_, AppState>,
+    prompt: String,
+    current_agent: Option<AgentProvider>,
+    selected_files: Vec<String>,
+    execution_scope: Option<crate::domain::ExecutionScope>,
+    allow_ai_fallback: Option<bool>,
+) -> Result<RouteRecommendation, String> {
+    let agents = agent_service::probe_all_agents(&state.repo, &state.process_manager).await?;
+    let model_cache = state.model_cache.read().await.clone();
+    router_engine::recommend_route(
+        &prompt,
+        &agents,
+        &model_cache,
+        current_agent,
+        &selected_files,
+        execution_scope.unwrap_or(crate::domain::ExecutionScope::WorkspaceWrite),
+        allow_ai_fallback.unwrap_or(false),
     )
     .await
 }

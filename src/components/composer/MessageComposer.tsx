@@ -1,22 +1,31 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { api } from "../../lib/tauri";
 import { useAppStore } from "../../stores/useAppStore";
 import { agentDisplayName, agentDotClass } from "../shared/agentMeta";
-import type { AgentProvider } from "../../types/domain";
+import type { AgentProvider, RouteRecommendation } from "../../types/domain";
 
 interface SlashOption {
   key: string;
   cmd: string;
   label: string;
   subtitle: string;
+  kind: "auto" | "suggest" | "agent" | "all";
   agentId: AgentProvider | null;
 }
 
 export function MessageComposer() {
   const selectedAgent = useAppStore((s) => s.selectedAgent);
+  const routingMode = useAppStore((s) => s.routingMode);
+  const advisorMode = useAppStore((s) => s.advisorMode);
+  const hybridAiRouter = useAppStore((s) => s.hybridAiRouter);
+  const executionScope = useAppStore((s) => s.executionScope);
   const selectedFiles = useAppStore((s) => s.selectedFiles);
   const activeWorkspaceId = useAppStore((s) => s.activeWorkspaceId);
   const agents = useAppStore((s) => s.agents);
+
   const setSelectedAgent = useAppStore((s) => s.setSelectedAgent);
+  const setRoutingMode = useAppStore((s) => s.setRoutingMode);
+  const setAdvisorMode = useAppStore((s) => s.setAdvisorMode);
   const toggleSelectedFile = useAppStore((s) => s.toggleSelectedFile);
   const setShowFilePicker = useAppStore((s) => s.setShowFilePicker);
   const setShowAgentSettings = useAppStore((s) => s.setShowAgentSettings);
@@ -26,6 +35,16 @@ export function MessageComposer() {
   const [submitting, setSubmitting] = useState(false);
   const [menuOpenManually, setMenuOpenManually] = useState(false);
   const [highlightedIdx, setHighlightedIdx] = useState(0);
+
+  const [suggestion, setSuggestion] = useState<RouteRecommendation | null>(null);
+  const [advisorPrompt, setAdvisorPrompt] = useState<string | null>(null);
+  const [loadingSuggestion, setLoadingSuggestion] = useState(false);
+  const [dismissedText, setDismissedText] = useState<string | null>(null);
+  const [pinnedModelOverride, setPinnedModelOverride] = useState<{
+    agentId: AgentProvider;
+    modelId: string;
+  } | null>(null);
+
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const activeAgents = useMemo(
@@ -40,6 +59,16 @@ export function MessageComposer() {
     }
   }, [activeAgents, selectedAgent, setSelectedAgent]);
 
+  // Clear pinned model override if user switches away from the pinned agent or toggles Auto
+  useEffect(() => {
+    if (
+      pinnedModelOverride &&
+      (routingMode === "auto" || pinnedModelOverride.agentId !== selectedAgent)
+    ) {
+      setPinnedModelOverride(null);
+    }
+  }, [pinnedModelOverride, routingMode, selectedAgent]);
+
   // Auto-resize textarea height cleanly as lines wrap or Shift+Enter adds newlines
   useEffect(() => {
     const el = textareaRef.current;
@@ -50,20 +79,101 @@ export function MessageComposer() {
 
   const activeTarget = activeAgents.find((a) => a.id === selectedAgent) ?? activeAgents[0] ?? null;
 
-  // Detect leading "/" token before whitespace, e.g. "/", "/g", "/cod"
+  // Detect leading "/" token before whitespace, e.g. "/", "/g", "/cod", "/auto"
   const slashMatch = input.match(/^\/([a-zA-Z0-9_-]*)$/);
   const isTypingSlash = slashMatch !== null;
   const slashQuery = slashMatch ? slashMatch[1].toLowerCase() : "";
   const dropdownOpen = isTypingSlash || menuOpenManually;
 
+  // Live debounced Advisor hint (local zero-token classifier only)
+  useEffect(() => {
+    const trimmed = input.trim();
+    const startsWithCommand = trimmed.startsWith("/");
+    if (
+      !advisorMode ||
+      routingMode !== "manual" ||
+      activeAgents.length < 2 ||
+      startsWithCommand ||
+      trimmed.length < 14 ||
+      dismissedText === trimmed ||
+      advisorPrompt !== null
+    ) {
+      if (advisorPrompt === null && (!advisorMode || routingMode !== "manual" || trimmed.length < 14)) {
+        setSuggestion(null);
+      }
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const rec = await api.recommendRoute({
+          prompt: trimmed,
+          currentAgent: activeTarget?.id ?? selectedAgent,
+          selectedFiles,
+          executionScope,
+          allowAiFallback: false,
+        });
+        if (!cancelled) {
+          setSuggestion(rec.isBetterThanCurrent ? rec : null);
+        }
+      } catch {
+        if (!cancelled) setSuggestion(null);
+      }
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    input,
+    advisorMode,
+    routingMode,
+    activeAgents.length,
+    activeTarget?.id,
+    selectedAgent,
+    selectedFiles,
+    executionScope,
+    dismissedText,
+    advisorPrompt,
+  ]);
+
   const slashOptions: SlashOption[] = useMemo(() => {
-    const items: SlashOption[] = activeAgents.map((a) => ({
-      key: a.id,
-      cmd: `/${a.id}`,
-      label: a.displayName,
-      subtitle: a.defaultModel ? `${a.defaultModel} · ${a.transportLabel}` : a.transportLabel,
-      agentId: a.id,
-    }));
+    const items: SlashOption[] = [];
+
+    if (activeAgents.length > 0) {
+      items.push({
+        key: "auto",
+        cmd: "/auto",
+        label: "Auto (Smart Router)",
+        subtitle: "Synapse picks best active provider & model",
+        kind: "auto",
+        agentId: null,
+      });
+    }
+
+    if (activeAgents.length > 1) {
+      items.push({
+        key: "suggest",
+        cmd: "/suggest",
+        label: "Suggest Best Model",
+        subtitle: "Compare active models before sending",
+        kind: "suggest",
+        agentId: null,
+      });
+    }
+
+    for (const a of activeAgents) {
+      items.push({
+        key: a.id,
+        cmd: `/${a.id}`,
+        label: a.displayName,
+        subtitle: a.defaultModel ? `${a.defaultModel} · ${a.transportLabel}` : a.transportLabel,
+        kind: "agent",
+        agentId: a.id,
+      });
+    }
 
     if (activeAgents.length > 1) {
       items.push({
@@ -71,6 +181,7 @@ export function MessageComposer() {
         cmd: "/all",
         label: "All Active Agents",
         subtitle: `${activeAgents.length} active models`,
+        kind: "all",
         agentId: null,
       });
     }
@@ -88,20 +199,78 @@ export function MessageComposer() {
     setHighlightedIdx(0);
   }, [slashQuery, dropdownOpen]);
 
+  const stripLeadingSlash = (text: string) =>
+    text.trimStart().replace(/^\/(gemini|codex|claude|opencode|grok|cursor|auto|suggest|all)\b\s*/i, "");
+
   const applySlashOption = (opt: SlashOption) => {
-    if (opt.agentId) {
+    if (opt.kind === "auto") {
+      setRoutingMode("auto");
+      setSuggestion(null);
+      setAdvisorPrompt(null);
+      setInput(isTypingSlash ? "" : stripLeadingSlash(input));
+    } else if (opt.kind === "suggest") {
+      const cleaned = isTypingSlash ? "" : stripLeadingSlash(input);
+      setInput(`/suggest ${cleaned}`);
+    } else if (opt.kind === "agent" && opt.agentId) {
+      setRoutingMode("manual");
       setSelectedAgent(opt.agentId);
-    }
-    if (isTypingSlash) {
-      setInput(`${opt.cmd} `);
+      if (isTypingSlash) {
+        setInput(`${opt.cmd} `);
+      } else {
+        setInput(`${opt.cmd} ${stripLeadingSlash(input)}`);
+      }
     } else {
-      const stripped = input
-        .trimStart()
-        .replace(/^\/(gemini|codex|claude|opencode|grok|cursor|all)\b\s*/i, "");
-      setInput(`${opt.cmd} ${stripped}`);
+      setRoutingMode("manual");
+      if (isTypingSlash) {
+        setInput(`${opt.cmd} `);
+      } else {
+        setInput(`${opt.cmd} ${stripLeadingSlash(input)}`);
+      }
     }
     setMenuOpenManually(false);
     textareaRef.current?.focus();
+  };
+
+  const runExplicitSuggest = async (promptText: string, forceAi: boolean) => {
+    const cleanPrompt = promptText.trim();
+    if (!cleanPrompt || activeAgents.length === 0) return;
+    setLoadingSuggestion(true);
+    setAdvisorPrompt(cleanPrompt);
+    try {
+      const rec = await api.recommendRoute({
+        prompt: cleanPrompt,
+        currentAgent: routingMode === "manual" ? activeTarget?.id ?? selectedAgent : null,
+        selectedFiles,
+        executionScope,
+        allowAiFallback: forceAi,
+      });
+      setSuggestion(rec);
+    } catch {
+      // ignore advisor errors cleanly
+    } finally {
+      setLoadingSuggestion(false);
+    }
+  };
+
+  const sendWithChoice = async (
+    rawPrompt: string,
+    opts?: { autoRoute?: boolean; agentId?: AgentProvider; modelId?: string | null }
+  ) => {
+    const text = rawPrompt.trim();
+    if (!text || submitting || activeAgents.length === 0) return;
+    setSubmitting(true);
+    setMenuOpenManually(false);
+    setSuggestion(null);
+    setAdvisorPrompt(null);
+    setDismissedText(null);
+    setPinnedModelOverride(null);
+    setInput("");
+    await sendMessage(text, {
+      autoRoute: opts?.autoRoute,
+      selectedAgentOverride: opts?.agentId,
+      modelOverride: opts?.modelId ?? null,
+    });
+    setSubmitting(false);
   };
 
   const submitMessage = async () => {
@@ -111,12 +280,20 @@ export function MessageComposer() {
       if (chosen) applySlashOption(chosen);
       return;
     }
-    const text = input;
-    setSubmitting(true);
-    setMenuOpenManually(false);
-    setInput("");
-    await sendMessage(text);
-    setSubmitting(false);
+
+    // Intercept /suggest <prompt> into explicit Hybrid Advisor Card
+    const suggestMatch = input.trim().match(/^\/suggest\s+([\s\S]+)$/i);
+    if (suggestMatch) {
+      await runExplicitSuggest(suggestMatch[1], hybridAiRouter);
+      return;
+    }
+
+    const overrideToUse =
+      routingMode === "manual" && pinnedModelOverride?.agentId === selectedAgent
+        ? pinnedModelOverride.modelId
+        : null;
+
+    await sendWithChoice(input, { modelId: overrideToUse });
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -159,19 +336,22 @@ export function MessageComposer() {
     await submitMessage();
   };
 
+  const showAdvisorCard = (loadingSuggestion || suggestion !== null) && activeAgents.length > 0;
+  const activePromptForCard = advisorPrompt ?? stripLeadingSlash(input);
+
   return (
     <div className="shrink-0 px-gutter-xl py-gutter-lg bg-light-surface-container-lowest border-t border-light-outline-variant">
       <form onSubmit={handleSubmit} className="max-w-3xl mx-auto flex flex-col gap-gutter-sm relative">
-        {/* Slash Dropdown Menu — shown when typing "/" or clicking active model selector */}
+        {/* Slash Dropdown Menu — shown when typing "/" or clicking active target selector */}
         {dropdownOpen && (
           <div
             role="listbox"
-            aria-label="Select Active Agent"
+            aria-label="Select Routing Mode or Active Agent"
             className="absolute bottom-full left-0 right-0 mb-gutter-sm z-30 rounded-md bg-light-surface-container-lowest border border-light-outline-variant shadow-lg emerald-panel-shadow overflow-hidden"
           >
             <div className="px-gutter-md py-gutter-xs bg-light-surface-container-low border-b border-light-outline-variant flex items-center justify-between">
               <span className="font-label text-label-sm text-light-on-surface-variant">
-                Active Models & Agents
+                Smart Routing & Active Models
               </span>
               <span className="font-mono text-mono-sm text-light-on-surface-variant">
                 ↑↓ · Enter · Esc
@@ -199,7 +379,7 @@ export function MessageComposer() {
                 )}
               </div>
             ) : (
-              <div className="p-gutter-xs flex flex-col gap-0.5 max-h-60 overflow-y-auto">
+              <div className="p-gutter-xs flex flex-col gap-0.5 max-h-64 overflow-y-auto">
                 {slashOptions.map((opt, idx) => {
                   const active = idx === highlightedIdx;
                   return (
@@ -223,7 +403,11 @@ export function MessageComposer() {
                           />
                         ) : (
                           <span className="material-symbols-outlined text-[16px] text-light-primary shrink-0">
-                            hub
+                            {opt.kind === "auto"
+                              ? "auto_awesome"
+                              : opt.kind === "suggest"
+                              ? "tips_and_updates"
+                              : "hub"}
                           </span>
                         )}
                         <span className="font-label text-label-lg text-light-on-surface truncate">
@@ -250,8 +434,147 @@ export function MessageComposer() {
           </div>
         )}
 
-        {selectedFiles.length > 0 && (
+        {/* Route Advisor / Suggestion Card */}
+        {showAdvisorCard && (
+          <div className="rounded-md bg-light-surface-container-low border border-light-primary/35 px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs shadow-sm">
+            {loadingSuggestion ? (
+              <div className="flex items-center gap-gutter-sm text-light-primary">
+                <span className="material-symbols-outlined text-[16px] animate-pulse">
+                  auto_awesome
+                </span>
+                <span className="font-label text-label-md">
+                  Analyzing active models & cost/capability fit...
+                </span>
+              </div>
+            ) : (
+              suggestion && (
+                <>
+                  <div className="flex items-center justify-between gap-gutter-sm flex-wrap">
+                    <div className="flex items-center gap-gutter-xs flex-wrap min-w-0">
+                      <span className="material-symbols-outlined text-[16px] text-light-primary shrink-0">
+                        tips_and_updates
+                      </span>
+                      <span className="font-label text-label-md text-light-on-surface">
+                        Recommended:
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-label text-label-md text-light-primary" dir="ltr">
+                        <span className={`w-2 h-2 rounded-full ${agentDotClass(suggestion.agentId)}`} />
+                        <span>{suggestion.agentName}</span>
+                        <span className="font-mono text-mono-sm">
+                          ({suggestion.modelDisplayName})
+                        </span>
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded-sm bg-light-surface-container font-mono text-[11px] text-light-on-surface-variant">
+                        {suggestion.costTier} cost · {suggestion.costComparison}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded-sm bg-light-primary/10 font-mono text-[10px] text-light-primary">
+                        {suggestion.source === "ai_router" ? "AI Router" : "Local"}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDismissedText(input.trim());
+                        setSuggestion(null);
+                        setAdvisorPrompt(null);
+                      }}
+                      className="p-0.5 text-light-on-surface-variant hover:text-light-on-surface"
+                      aria-label="Dismiss recommendation"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">close</span>
+                    </button>
+                  </div>
+
+                  <p className="font-body text-body-sm text-light-on-surface-variant">
+                    {suggestion.reason}
+                  </p>
+
+                  <div className="flex items-center justify-between gap-gutter-sm flex-wrap pt-0.5">
+                    <div className="flex items-center gap-gutter-xs flex-wrap">
+                      <button
+                        type="button"
+                        disabled={submitting || !activePromptForCard.trim()}
+                        onClick={() =>
+                          void sendWithChoice(activePromptForCard, {
+                            autoRoute: false,
+                            agentId: suggestion.agentId,
+                            modelId: suggestion.modelId,
+                          })
+                        }
+                        className="px-gutter-sm py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container disabled:opacity-50"
+                      >
+                        Use {suggestion.agentName} & Send
+                      </button>
+
+                      {advisorPrompt === null && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRoutingMode("manual");
+                            setSelectedAgent(suggestion.agentId);
+                            setPinnedModelOverride({
+                              agentId: suggestion.agentId,
+                              modelId: suggestion.modelId,
+                            });
+                            setSuggestion(null);
+                          }}
+                          className="px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:bg-light-surface-container"
+                        >
+                          Switch Target
+                        </button>
+                      )}
+
+                      {advisorPrompt !== null &&
+                        activeTarget &&
+                        activeTarget.id !== suggestion.agentId && (
+                          <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() =>
+                              void sendWithChoice(activePromptForCard, {
+                                autoRoute: false,
+                                agentId: activeTarget.id,
+                              })
+                            }
+                            className="px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:bg-light-surface-container"
+                          >
+                            Keep {activeTarget.displayName} & Send
+                          </button>
+                        )}
+                    </div>
+
+                    {hybridAiRouter && suggestion.source !== "ai_router" && activePromptForCard.trim().length >= 12 && (
+                      <button
+                        type="button"
+                        onClick={() => void runExplicitSuggest(activePromptForCard, true)}
+                        className="inline-flex items-center gap-1 font-label text-label-sm text-light-primary hover:underline"
+                      >
+                        <span className="material-symbols-outlined text-[14px]">auto_awesome</span>
+                        <span>Ask AI Router</span>
+                      </button>
+                    )}
+                  </div>
+                </>
+              )
+            )}
+          </div>
+        )}
+
+        {/* Selected Files & Pinned Advisor Model Chip */}
+        {(selectedFiles.length > 0 || pinnedModelOverride) && (
           <div className="flex flex-wrap items-center gap-gutter-xs" dir="ltr">
+            {pinnedModelOverride && (
+              <button
+                type="button"
+                onClick={() => setPinnedModelOverride(null)}
+                className="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-primary/10 border border-light-primary/30 font-mono text-mono-sm text-light-primary hover:bg-light-primary/15"
+                title="Clear advisor-selected model override"
+              >
+                <span className="material-symbols-outlined text-[12px]">tips_and_updates</span>
+                <span>{pinnedModelOverride.modelId}</span>
+                <span className="material-symbols-outlined text-[12px]">close</span>
+              </button>
+            )}
             {selectedFiles.map((file) => (
               <button
                 key={file}
@@ -268,16 +591,31 @@ export function MessageComposer() {
         )}
 
         <div className="flex items-end gap-gutter-sm">
-          {/* Compact Active Target Button (toggles active-models dropdown) */}
-          {activeTarget ? (
+          {/* Compact Active Target Button (Auto or Selected Agent) */}
+          {activeAgents.length > 0 ? (
             <button
               type="button"
               onClick={() => setMenuOpenManually((o) => !o)}
-              title="Switch active agent (or type /)"
-              className="h-[38px] inline-flex items-center gap-1.5 px-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant hover:bg-light-surface-container font-label text-label-md text-light-on-surface shrink-0 transition-colors duration-state-change"
+              title="Switch routing mode or active agent (or type /)"
+              className={`h-[38px] inline-flex items-center gap-1.5 px-gutter-md rounded border font-label text-label-md shrink-0 transition-colors duration-state-change ${
+                routingMode === "auto"
+                  ? "bg-light-primary/10 border-light-primary/40 text-light-primary hover:bg-light-primary/15"
+                  : "bg-light-surface-container-low border-light-outline-variant text-light-on-surface hover:bg-light-surface-container"
+              }`}
             >
-              <span className={`w-2 h-2 rounded-full ${agentDotClass(activeTarget.id)}`} />
-              <span>{agentDisplayName(activeTarget.id)}</span>
+              {routingMode === "auto" ? (
+                <>
+                  <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
+                  <span>Auto</span>
+                </>
+              ) : (
+                activeTarget && (
+                  <>
+                    <span className={`w-2 h-2 rounded-full ${agentDotClass(activeTarget.id)}`} />
+                    <span>{agentDisplayName(activeTarget.id)}</span>
+                  </>
+                )
+              )}
               <span className="material-symbols-outlined text-[15px] text-light-on-surface-variant">
                 unfold_more
               </span>
@@ -289,6 +627,41 @@ export function MessageComposer() {
               className="h-[38px] inline-flex items-center gap-1 px-gutter-md rounded bg-light-surface-variant text-light-on-surface border border-light-outline-variant font-label text-label-sm shrink-0"
             >
               <span>No active agents</span>
+            </button>
+          )}
+
+          {/* Live Advisor Toggle & Quick Suggest Button */}
+          {activeAgents.length > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (input.trim().length >= 12 && !input.trim().startsWith("/")) {
+                  void runExplicitSuggest(input, hybridAiRouter);
+                } else {
+                  setAdvisorMode(!advisorMode);
+                }
+              }}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setAdvisorMode(!advisorMode);
+              }}
+              title={
+                input.trim().length >= 12 && !input.trim().startsWith("/")
+                  ? "Suggest best provider & model for this prompt (Right-click to toggle auto-hints)"
+                  : advisorMode
+                  ? "Advisor live hints ON (click to turn off)"
+                  : "Advisor live hints OFF (click to turn on)"
+              }
+              className={`h-[38px] inline-flex items-center justify-center gap-1 px-gutter-sm rounded border font-label text-label-sm transition-colors duration-state-change shrink-0 ${
+                advisorMode
+                  ? "bg-light-surface-variant/70 border-light-primary/40 text-light-primary hover:bg-light-surface-variant"
+                  : "bg-light-surface-container-low border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[17px]">tips_and_updates</span>
+              <span className="hidden sm:inline">
+                {input.trim().length >= 12 && !input.trim().startsWith("/") ? "Suggest" : "Advisor"}
+              </span>
             </button>
           )}
 
@@ -319,6 +692,7 @@ export function MessageComposer() {
               value={input}
               onChange={(e) => {
                 setInput(e.target.value);
+                setAdvisorPrompt(null);
                 if (!e.target.value.startsWith("/")) {
                   setMenuOpenManually(false);
                 }
@@ -326,9 +700,11 @@ export function MessageComposer() {
               onKeyDown={handleKeyDown}
               disabled={activeAgents.length === 0}
               placeholder={
-                activeAgents.length > 0
-                  ? "Write a message (Shift+Enter for newline · / to select active agent)..."
-                  : "Enable and connect at least one agent in Settings first..."
+                activeAgents.length === 0
+                  ? "Enable and connect at least one agent in Settings first..."
+                  : routingMode === "auto"
+                  ? "Auto mode active: write any prompt and Synapse picks the best model..."
+                  : "Write a message (Shift+Enter for newline · /auto, /suggest, or pick an agent)..."
               }
               className="w-full min-h-[38px] max-h-36 resize-none overflow-y-auto rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-2 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none emerald-focus-ring disabled:opacity-60"
             />

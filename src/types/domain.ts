@@ -43,6 +43,24 @@ export const AgentModelOptionSchema = z.object({
 });
 export type AgentModelOption = z.infer<typeof AgentModelOptionSchema>;
 
+export const RouteRecommendationSchema = z.object({
+  agentId: AgentProviderSchema,
+  agentName: z.string(),
+  modelId: z.string(),
+  modelDisplayName: z.string(),
+  reason: z.string(),
+  costComparison: z.string(),
+  costTier: z.string(),
+  source: z.string(),
+  confidence: z.number(),
+  isBetterThanCurrent: z.boolean(),
+  currentAgentId: AgentProviderSchema.nullable(),
+  currentModelId: z.string().nullable(),
+});
+export type RouteRecommendation = z.infer<typeof RouteRecommendationSchema>;
+
+export type RoutingMode = "manual" | "auto";
+
 export const WorkspaceSchema = z.object({
   id: z.string(),
   name: z.string(),

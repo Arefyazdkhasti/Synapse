@@ -1,11 +1,15 @@
 import { create } from "zustand";
 import { api } from "../lib/tauri";
 import {
+  loadSavedAdvisorMode,
   loadSavedEditor,
+  loadSavedHybridAiRouter,
   loadSavedPersianFont,
   loadSavedTheme,
   saveAndBroadcastPreferences,
+  saveSavedAdvisorMode,
   saveSavedEditor,
+  saveSavedHybridAiRouter,
   type AppTheme,
   type PersianFont,
   type PreferredEditor,
@@ -20,6 +24,7 @@ import type {
   ConversationSummary,
   DecisionNeededEvent,
   ExecutionStateChangedEvent,
+  RoutingMode,
   StreamDeltaEvent,
   ToolActivityEvent,
   Workspace,
@@ -53,6 +58,7 @@ interface AppState {
 
   streamingBuffers: Record<string, ActiveStreamBuffer>;
   selectedAgent: AgentProvider;
+  routingMode: RoutingMode;
   selectedFiles: string[];
 
   showAgentSettings: boolean;
@@ -62,9 +68,14 @@ interface AppState {
   showSidebar: boolean;
   showInspector: boolean;
   executionScope: "read-only" | "workspace-write";
+  hybridAiRouter: boolean;
+  advisorMode: boolean;
   toggleSidebar: () => void;
   toggleInspector: () => void;
   setExecutionScope: (scope: "read-only" | "workspace-write") => void;
+  setRoutingMode: (mode: RoutingMode) => void;
+  setHybridAiRouter: (enabled: boolean) => void;
+  setAdvisorMode: (enabled: boolean) => void;
 
   theme: AppTheme;
   persianFont: PersianFont;
@@ -94,7 +105,14 @@ interface AppState {
   renameConversation: (conversationId: string, title: string) => Promise<void>;
   deleteConversation: (conversationId: string) => Promise<void>;
 
-  sendMessage: (content: string) => Promise<void>;
+  sendMessage: (
+    content: string,
+    overrides?: {
+      autoRoute?: boolean;
+      modelOverride?: string | null;
+      selectedAgentOverride?: AgentProvider;
+    }
+  ) => Promise<void>;
   cancelExecutions: () => Promise<void>;
   approveDelegation: (delegationId: string) => Promise<void>;
   rejectDelegation: (delegationId: string) => Promise<void>;
@@ -135,6 +153,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   streamingBuffers: {},
   selectedAgent: "gemini",
+  routingMode: "manual",
   selectedFiles: [],
 
   showAgentSettings: false,
@@ -144,9 +163,20 @@ export const useAppStore = create<AppState>((set, get) => ({
   showSidebar: true,
   showInspector: true,
   executionScope: "workspace-write",
+  hybridAiRouter: loadSavedHybridAiRouter(),
+  advisorMode: loadSavedAdvisorMode(),
   toggleSidebar: () => set((s) => ({ showSidebar: !s.showSidebar })),
   toggleInspector: () => set((s) => ({ showInspector: !s.showInspector })),
   setExecutionScope: (executionScope) => set({ executionScope }),
+  setRoutingMode: (routingMode) => set({ routingMode }),
+  setHybridAiRouter: (hybridAiRouter) => {
+    saveSavedHybridAiRouter(hybridAiRouter);
+    set({ hybridAiRouter });
+  },
+  setAdvisorMode: (advisorMode) => {
+    saveSavedAdvisorMode(advisorMode);
+    set({ advisorMode });
+  },
 
   theme: loadSavedTheme(),
   persianFont: loadSavedPersianFont(),
@@ -230,6 +260,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         detail,
         selectedAgent: firstAvailable,
       });
+      void get().loadAgentModels();
     } catch (err) {
       set({
         loading: false,
@@ -364,7 +395,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  sendMessage: async (content) => {
+  sendMessage: async (content, overrides) => {
     set({ errorBanner: null });
     let convId = get().activeConversationId;
     if (!convId) {
@@ -377,9 +408,12 @@ export const useAppStore = create<AppState>((set, get) => ({
       await api.sendMessage({
         conversationId: convId,
         content,
-        selectedAgent: get().selectedAgent,
+        selectedAgent: overrides?.selectedAgentOverride ?? get().selectedAgent,
         selectedFiles: get().selectedFiles,
         executionScope: get().executionScope,
+        autoRoute: overrides?.autoRoute ?? get().routingMode === "auto",
+        modelOverride: overrides?.modelOverride ?? null,
+        useAiRouter: get().hybridAiRouter,
       });
     } catch (err) {
       set({ errorBanner: err instanceof Error ? err.message : String(err) });
