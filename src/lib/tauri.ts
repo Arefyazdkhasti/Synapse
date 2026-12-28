@@ -22,6 +22,7 @@ import {
   type ExecutionStateChangedEvent,
   type LiveStatusPayload,
   type RouteRecommendation,
+  type RoutingDecisionEvent,
   type StreamDeltaEvent,
   type ToolActivityEvent,
   type Workspace,
@@ -183,6 +184,7 @@ export async function subscribeWorkspaceEvents(handlers: {
   onExecutionState?: (state: ExecutionStateChangedEvent) => void;
   onSnapshot?: (snapshot: ContextSnapshot) => void;
   onDecisionNeeded?: (decision: DecisionNeededEvent) => void;
+  onRoutingDecision?: (decision: RoutingDecisionEvent) => void;
   onMiniVisibility?: (visible: boolean) => void;
   onPreferencesChanged?: (prefs: { theme: AppTheme; persianFont: PersianFont }) => void;
 }): Promise<UnlistenFn> {
@@ -206,6 +208,9 @@ export async function subscribeWorkspaceEvents(handlers: {
     }),
     listen<DecisionNeededEvent>("synapse://decision-needed", (e) => {
       handlers.onDecisionNeeded?.(e.payload);
+    }),
+    listen<RoutingDecisionEvent>("synapse://routing-decision", (e) => {
+      handlers.onRoutingDecision?.(e.payload);
     }),
     listen<boolean>("synapse://mini-visibility", (e) => {
       handlers.onMiniVisibility?.(e.payload);

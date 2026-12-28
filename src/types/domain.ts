@@ -234,3 +234,14 @@ export interface LiveStatusPayload {
   pendingDelegations: z.infer<typeof DelegationRequestSchema>[];
   activeAgentCount: number;
 }
+
+export interface RoutingDecisionEvent {
+  conversationId: string;
+  stage: "analyzing" | "selected";
+  agentId: AgentProvider | null;
+  agentName: string | null;
+  modelId: string | null;
+  modelDisplayName: string | null;
+  reason: string | null;
+  source: string | null;
+}

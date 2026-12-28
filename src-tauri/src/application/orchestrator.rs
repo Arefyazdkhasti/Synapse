@@ -57,6 +57,19 @@ pub struct ExecutionStateChangedEvent {
     pub status: String,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RoutingDecisionEvent {
+    pub conversation_id: String,
+    pub stage: String,
+    pub agent_id: Option<AgentProvider>,
+    pub agent_name: Option<String>,
+    pub model_id: Option<String>,
+    pub model_display_name: Option<String>,
+    pub reason: Option<String>,
+    pub source: Option<String>,
+}
+
 pub enum RouteTarget {
     Single(AgentProvider),
     Auto,
@@ -171,7 +184,8 @@ pub async fn send_user_message(
 
     let mut auto_recommendation: Option<RouteRecommendation> = None;
 
-    let targets: Vec<AgentInfo> = match route_target {
+    // Validate target availability before persisting the user message
+    let pre_targets: Option<Vec<AgentInfo>> = match route_target {
         RouteTarget::Single(provider) => {
             let mut info = agents
                 .iter()
@@ -193,28 +207,16 @@ pub async fn send_user_message(
                     info.default_model = Some(trimmed_model.to_string());
                 }
             }
-            vec![info]
+            Some(vec![info])
         }
         RouteTarget::Auto => {
-            let rec = router_engine::recommend_route(
-                &prompt_body,
-                &agents,
-                &options.model_cache,
-                selected_agent,
-                &selected_files,
-                scope,
-                options.use_ai_router,
-            )
-            .await?;
-
-            let mut info = agents
+            if !agents
                 .iter()
-                .find(|a| a.id == rec.agent_id)
-                .cloned()
-                .ok_or_else(|| format!("Agent {} not found.", rec.agent_name))?;
-            info.default_model = Some(rec.model_id.clone());
-            auto_recommendation = Some(rec);
-            vec![info]
+                .any(|a| a.enabled && a.status == AgentStatus::Available)
+            {
+                return Err("No active and ready CLI agents found.".to_string());
+            }
+            None
         }
         RouteTarget::AllAvailable => {
             let available: Vec<AgentInfo> = agents
@@ -225,7 +227,7 @@ pub async fn send_user_message(
             if available.is_empty() {
                 return Err("No active and ready CLI agents found.".to_string());
             }
-            available
+            Some(available)
         }
     };
 
@@ -244,30 +246,27 @@ pub async fn send_user_message(
         let _ = repo.rename_conversation(&conversation_id, &auto_title).await;
     }
 
-    let routing_meta = auto_recommendation.as_ref().map(|rec| TurnRoutingMeta {
-        auto_routed: true,
-        model_id: rec.model_id.clone(),
-        model_display_name: rec.model_display_name.clone(),
-        reason: rec.reason.clone(),
-        cost_comparison: rec.cost_comparison.clone(),
-        source: rec.source.clone(),
-    }).or_else(|| {
-        options.model_override.as_ref().and_then(|m| {
-            let clean = m.trim();
-            if clean.is_empty() {
-                None
-            } else {
-                Some(TurnRoutingMeta {
-                    auto_routed: false,
-                    model_id: clean.to_string(),
-                    model_display_name: clean.to_string(),
-                    reason: "Selected via Synapse Route Advisor".to_string(),
-                    cost_comparison: String::new(),
-                    source: "advisor".to_string(),
-                })
-            }
-        })
+    let initial_routing_meta = options.model_override.as_ref().and_then(|m| {
+        let clean = m.trim();
+        if clean.is_empty() {
+            None
+        } else {
+            Some(TurnRoutingMeta {
+                auto_routed: false,
+                model_id: clean.to_string(),
+                model_display_name: clean.to_string(),
+                reason: "Selected via Synapse Route Advisor".to_string(),
+                cost_comparison: String::new(),
+                source: "advisor".to_string(),
+            })
+        }
     });
+
+    // Emit the user's message immediately so Auto routing decision status renders right below it
+    let routed_to_labels: Vec<&str> = match &pre_targets {
+        Some(list) => list.iter().map(|t| t.id.as_str()).collect(),
+        None => vec!["auto"],
+    };
 
     let user_evt = repo
         .append_event(
@@ -280,13 +279,78 @@ pub async fn send_user_message(
                 "content": raw_content,
                 "promptBody": prompt_body,
                 "selectedFiles": selected_files,
-                "routedTo": targets.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(),
-                "routingMeta": routing_meta,
+                "routedTo": routed_to_labels,
+                "routingMeta": initial_routing_meta,
             }),
         )
         .await
         .map_err(|e| e.to_string())?;
     emit_event(&app, &user_evt);
+
+    let targets: Vec<AgentInfo> = match pre_targets {
+        Some(list) => list,
+        None => {
+            let _ = app.emit(
+                "synapse://routing-decision",
+                RoutingDecisionEvent {
+                    conversation_id: conversation_id.clone(),
+                    stage: "analyzing".to_string(),
+                    agent_id: None,
+                    agent_name: None,
+                    model_id: None,
+                    model_display_name: None,
+                    reason: None,
+                    source: None,
+                },
+            );
+
+            let rec = router_engine::recommend_route(
+                &prompt_body,
+                &agents,
+                &options.model_cache,
+                selected_agent,
+                &selected_files,
+                scope,
+                options.use_ai_router,
+            )
+            .await?;
+
+            let _ = app.emit(
+                "synapse://routing-decision",
+                RoutingDecisionEvent {
+                    conversation_id: conversation_id.clone(),
+                    stage: "selected".to_string(),
+                    agent_id: Some(rec.agent_id),
+                    agent_name: Some(rec.agent_name.clone()),
+                    model_id: Some(rec.model_id.clone()),
+                    model_display_name: Some(rec.model_display_name.clone()),
+                    reason: Some(rec.reason.clone()),
+                    source: Some(rec.source.clone()),
+                },
+            );
+
+            let mut info = agents
+                .iter()
+                .find(|a| a.id == rec.agent_id)
+                .cloned()
+                .ok_or_else(|| format!("Agent {} not found.", rec.agent_name))?;
+            info.default_model = Some(rec.model_id.clone());
+            auto_recommendation = Some(rec);
+            vec![info]
+        }
+    };
+
+    let routing_meta = auto_recommendation
+        .as_ref()
+        .map(|rec| TurnRoutingMeta {
+            auto_routed: true,
+            model_id: rec.model_id.clone(),
+            model_display_name: rec.model_display_name.clone(),
+            reason: rec.reason.clone(),
+            cost_comparison: rec.cost_comparison.clone(),
+            source: rec.source.clone(),
+        })
+        .or(initial_routing_meta);
 
     for target in targets {
         spawn_agent_turn(
@@ -567,6 +631,7 @@ fn spawn_agent_turn(
                     "nativeSessionId": existing_native,
                     "transport": agent_info.transport_label,
                     "delegationId": delegation.as_ref().map(|d| d.id.clone()),
+                    "routingMeta": routing_meta,
                 }),
             )
             .await

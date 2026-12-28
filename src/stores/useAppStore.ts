@@ -24,11 +24,23 @@ import type {
   ConversationSummary,
   DecisionNeededEvent,
   ExecutionStateChangedEvent,
+  RoutingDecisionEvent,
   RoutingMode,
   StreamDeltaEvent,
   ToolActivityEvent,
   Workspace,
 } from "../types/domain";
+
+export interface AutoRoutingState {
+  conversationId: string;
+  stage: "analyzing" | "selected";
+  startedAtMs: number;
+  agentId?: AgentProvider | null;
+  agentName?: string | null;
+  modelDisplayName?: string | null;
+  reason?: string | null;
+  source?: string | null;
+}
 
 export interface ActiveStreamBuffer {
   executionId: string;
@@ -36,6 +48,9 @@ export interface ActiveStreamBuffer {
   text: string;
   tools: ToolActivityEvent[];
   startedAtMs: number;
+  modelDisplayName?: string | null;
+  routingReason?: string | null;
+  autoRouted?: boolean;
 }
 
 interface AppState {
@@ -57,6 +72,7 @@ interface AppState {
   detail: ConversationDetail | null;
 
   streamingBuffers: Record<string, ActiveStreamBuffer>;
+  autoRoutingState: AutoRoutingState | null;
   selectedAgent: AgentProvider;
   routingMode: RoutingMode;
   selectedFiles: string[];
@@ -130,6 +146,7 @@ interface AppState {
   handleStreamDelta: (delta: StreamDeltaEvent) => void;
   handleToolActivity: (tool: ToolActivityEvent) => void;
   handleExecutionState: (state: ExecutionStateChangedEvent) => void;
+  handleRoutingDecision: (decision: RoutingDecisionEvent) => void;
   handleSnapshot: (snap: ContextSnapshot) => void;
 }
 
@@ -152,6 +169,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   detail: null,
 
   streamingBuffers: {},
+  autoRoutingState: null,
   selectedAgent: "gemini",
   routingMode: "manual",
   selectedFiles: [],
@@ -404,6 +422,23 @@ export const useAppStore = create<AppState>((set, get) => ({
       convId = created.id;
     }
 
+    const explicitAuto = /^\/auto(\s|$)/i.test(content.trim());
+    const explicitOtherSlash =
+      content.trimStart().startsWith("/") && !explicitAuto;
+    const isAuto =
+      overrides?.autoRoute ??
+      (explicitAuto || (get().routingMode === "auto" && !explicitOtherSlash));
+
+    if (isAuto) {
+      set({
+        autoRoutingState: {
+          conversationId: convId,
+          stage: "analyzing",
+          startedAtMs: Date.now(),
+        },
+      });
+    }
+
     try {
       await api.sendMessage({
         conversationId: convId,
@@ -411,12 +446,16 @@ export const useAppStore = create<AppState>((set, get) => ({
         selectedAgent: overrides?.selectedAgentOverride ?? get().selectedAgent,
         selectedFiles: get().selectedFiles,
         executionScope: get().executionScope,
-        autoRoute: overrides?.autoRoute ?? get().routingMode === "auto",
+        autoRoute: isAuto,
         modelOverride: overrides?.modelOverride ?? null,
         useAiRouter: get().hybridAiRouter,
       });
     } catch (err) {
-      set({ errorBanner: err instanceof Error ? err.message : String(err) });
+      set((s) => ({
+        errorBanner: err instanceof Error ? err.message : String(err),
+        autoRoutingState:
+          s.autoRoutingState?.conversationId === convId ? null : s.autoRoutingState,
+      }));
     }
   },
 
@@ -517,6 +556,36 @@ export const useAppStore = create<AppState>((set, get) => ({
 
         const nextEvents = [...s.detail.events, ev];
         const nextBuffers = { ...s.streamingBuffers };
+        let nextAutoRouting = s.autoRoutingState;
+
+        if (ev.eventType === "agent.turn.started" && ev.executionId) {
+          const meta = ev.payload.routingMeta as
+            | {
+                autoRouted?: boolean;
+                modelDisplayName?: string;
+                modelId?: string;
+                reason?: string;
+              }
+            | null
+            | undefined;
+          const agentId = (ev.payload.agentId ?? ev.actorId) as AgentProvider;
+          const existing = nextBuffers[ev.executionId] ?? {
+            executionId: ev.executionId,
+            agentId,
+            text: "",
+            tools: [],
+            startedAtMs: Date.now(),
+          };
+          nextBuffers[ev.executionId] = {
+            ...existing,
+            autoRouted: meta?.autoRouted,
+            modelDisplayName: meta?.modelDisplayName ?? meta?.modelId ?? null,
+            routingReason: meta?.reason ?? null,
+          };
+          if (nextAutoRouting?.conversationId === ev.conversationId) {
+            nextAutoRouting = null;
+          }
+        }
 
         if (
           ev.executionId &&
@@ -525,6 +594,9 @@ export const useAppStore = create<AppState>((set, get) => ({
             ev.eventType === "agent.execution.failed")
         ) {
           delete nextBuffers[ev.executionId];
+          if (nextAutoRouting?.conversationId === ev.conversationId) {
+            nextAutoRouting = null;
+          }
         }
 
         return {
@@ -533,6 +605,7 @@ export const useAppStore = create<AppState>((set, get) => ({
             events: nextEvents,
           },
           streamingBuffers: nextBuffers,
+          autoRoutingState: nextAutoRouting,
         };
       });
 
@@ -630,12 +703,38 @@ export const useAppStore = create<AppState>((set, get) => ({
         delete nextBuffers[execState.executionId];
       }
 
-      return { agents: nextAgents, streamingBuffers: nextBuffers };
+      return {
+        agents: nextAgents,
+        streamingBuffers: nextBuffers,
+        autoRoutingState:
+          execState.status === "running" &&
+          s.autoRoutingState?.conversationId === execState.conversationId
+            ? null
+            : s.autoRoutingState,
+      };
     });
 
     if (execState.status !== "running") {
       get().refreshAgents();
     }
+  },
+
+  handleRoutingDecision: (decision) => {
+    set((s) => ({
+      autoRoutingState: {
+        conversationId: decision.conversationId,
+        stage: decision.stage,
+        startedAtMs:
+          s.autoRoutingState?.conversationId === decision.conversationId
+            ? s.autoRoutingState.startedAtMs
+            : Date.now(),
+        agentId: decision.agentId,
+        agentName: decision.agentName,
+        modelDisplayName: decision.modelDisplayName ?? decision.modelId,
+        reason: decision.reason,
+        source: decision.source,
+      },
+    }));
   },
 
   handleSnapshot: (snap) => {

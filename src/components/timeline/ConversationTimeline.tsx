@@ -139,6 +139,7 @@ function ElapsedSeconds({ startedAtMs }: { startedAtMs: number }) {
 export function ConversationTimeline() {
   const detail = useAppStore((s) => s.detail);
   const streamingBuffers = useAppStore((s) => s.streamingBuffers);
+  const autoRoutingState = useAppStore((s) => s.autoRoutingState);
   const agents = useAppStore((s) => s.agents);
   const workspaces = useAppStore((s) => s.workspaces);
   const errorBanner = useAppStore((s) => s.errorBanner);
@@ -159,11 +160,21 @@ export function ConversationTimeline() {
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const activeBuffers = Object.values(streamingBuffers);
-  const isRunning = activeBuffers.length > 0 || (detail?.activeExecutions.length ?? 0) > 0;
+  const showAutoRoutingCard =
+    autoRoutingState !== null &&
+    (!detail || autoRoutingState.conversationId === detail.conversation.id);
+  const isRunning =
+    activeBuffers.length > 0 ||
+    showAutoRoutingCard ||
+    (detail?.activeExecutions.length ?? 0) > 0;
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [detail?.events.length, activeBuffers.map((b) => b.text.length).join(",")]);
+  }, [
+    detail?.events.length,
+    activeBuffers.map((b) => b.text.length).join(","),
+    autoRoutingState?.stage,
+  ]);
 
   const handlePickWorkspace = async () => {
     const chosen = await open({
@@ -613,6 +624,49 @@ export function ConversationTimeline() {
                 return null;
               })}
 
+              {/* Synapse Auto-Routing Decision Card */}
+              {showAutoRoutingCard && autoRoutingState && (
+                <article className="rounded-md bg-light-surface-container-lowest border border-light-primary/40 shadow-[0_8px_28px_rgba(52,211,153,0.08)] p-gutter-lg flex flex-col gap-gutter-sm">
+                  <header className="flex items-center justify-between gap-gutter-sm">
+                    <div className="flex items-center gap-gutter-sm">
+                      <span className="material-symbols-outlined text-[18px] text-light-primary animate-pulse">
+                        auto_awesome
+                      </span>
+                      <h3 className="font-headline text-headline-sm text-light-on-surface">
+                        Synapse Smart Router
+                      </h3>
+                      <span
+                        role="status"
+                        className="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-primary/15 text-light-primary font-label text-label-sm whitespace-nowrap"
+                      >
+                        <span>
+                          {autoRoutingState.stage === "selected" && autoRoutingState.agentName
+                            ? `Selected · ${autoRoutingState.agentName}`
+                            : "Deciding..."}
+                        </span>
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-gutter-sm font-mono text-mono-sm text-light-on-surface-variant" dir="ltr">
+                      <ElapsedSeconds startedAtMs={autoRoutingState.startedAtMs} />
+                      <span>· auto-route</span>
+                    </div>
+                  </header>
+
+                  <div className="flex flex-col gap-gutter-xs">
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      {autoRoutingState.stage === "selected" && autoRoutingState.agentName
+                        ? `Selected ${autoRoutingState.agentName}${
+                            autoRoutingState.modelDisplayName
+                              ? ` (${autoRoutingState.modelDisplayName})`
+                              : ""
+                          }${autoRoutingState.reason ? ` — ${autoRoutingState.reason}` : ""} Starting execution...`
+                        : "Message received. Synapse is evaluating active agents, capabilities, and cost to pick the best model..."}
+                    </p>
+                    <div className="h-1.5 w-52 rounded-full bg-light-surface-container terminal-shimmer-bar" />
+                  </div>
+                </article>
+              )}
+
               {/* Active Streaming Turn Cards */}
               {activeBuffers.map((buf) => (
                 <article
@@ -620,7 +674,7 @@ export function ConversationTimeline() {
                   className="rounded-md bg-light-surface-container-lowest border border-light-primary/35 shadow-[0_8px_28px_rgba(52,211,153,0.08)] p-gutter-lg flex flex-col gap-gutter-md"
                 >
                   <header className="flex items-center justify-between gap-gutter-sm">
-                    <div className="flex items-center gap-gutter-sm">
+                    <div className="flex items-center gap-gutter-sm flex-wrap">
                       <span
                         className={`w-2.5 h-2.5 rounded-full emerald-signal-glow ${agentDotClass(buf.agentId)} animate-pulse`}
                         aria-hidden="true"
@@ -634,6 +688,21 @@ export function ConversationTimeline() {
                       >
                         <span>Responding...</span>
                       </span>
+                      {buf.modelDisplayName && (
+                        <span
+                          title={buf.routingReason ?? ""}
+                          className="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-light-primary/10 border border-light-primary/25 text-light-primary font-mono text-[11px] whitespace-nowrap"
+                          dir="ltr"
+                        >
+                          <span className="material-symbols-outlined text-[12px]">
+                            {buf.autoRouted ? "auto_awesome" : "tips_and_updates"}
+                          </span>
+                          <span>
+                            {buf.autoRouted ? "Auto · " : ""}
+                            {buf.modelDisplayName}
+                          </span>
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-gutter-sm font-mono text-mono-sm text-light-on-surface-variant" dir="ltr">
                       <ElapsedSeconds startedAtMs={buf.startedAtMs} />

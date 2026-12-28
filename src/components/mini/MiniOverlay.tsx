@@ -7,7 +7,7 @@ import {
 } from "../../lib/preferences";
 import { api, subscribeWorkspaceEvents } from "../../lib/tauri";
 import { agentDisplayName, agentDotClass } from "../shared/agentMeta";
-import type { AgentProvider, DelegationRequest } from "../../types/domain";
+import type { AgentProvider, DelegationRequest, RoutingDecisionEvent } from "../../types/domain";
 
 interface MiniRunState {
   executionId: string;
@@ -18,6 +18,7 @@ interface MiniRunState {
 
 export function MiniOverlay() {
   const [runs, setRuns] = useState<Record<string, MiniRunState>>({});
+  const [routingDecision, setRoutingDecision] = useState<RoutingDecisionEvent | null>(null);
   const [pendingDelegations, setPendingDelegations] = useState<DelegationRequest[]>([]);
   const [activeAgentCount, setActiveAgentCount] = useState(0);
 
@@ -53,6 +54,7 @@ export function MiniOverlay() {
     subscribeWorkspaceEvents({
       onExecutionState: (execState) => {
         if (execState.status === "running") {
+          setRoutingDecision(null);
           setRuns((prev) => ({
             ...prev,
             [execState.executionId]: {
@@ -70,6 +72,9 @@ export function MiniOverlay() {
           });
           hydrate();
         }
+      },
+      onRoutingDecision: (decision) => {
+        setRoutingDecision(decision);
       },
       onToolActivity: (tool) => {
         setRuns((prev) => {
@@ -122,7 +127,7 @@ export function MiniOverlay() {
   const runList = Object.values(runs);
   const topRun = runList[0] ?? null;
   const topDecision = pendingDelegations[0] ?? null;
-  const isBusy = runList.length > 0;
+  const isBusy = runList.length > 0 || routingDecision !== null;
 
   return (
     <div className="group h-screen w-screen bg-transparent select-none flex flex-col items-center justify-center gap-2 p-2">
@@ -200,6 +205,27 @@ export function MiniOverlay() {
           <span className="text-light-outline-variant">·</span>
           <span className="font-body text-body-sm text-light-on-surface-variant truncate">
             {runList.length > 1 ? `+${runList.length - 1} · ${topRun.activity}` : topRun.activity}
+          </span>
+        </div>
+      ) : routingDecision ? (
+        <div
+          onClick={() => api.focusMainWindow()}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") api.focusMainWindow();
+          }}
+          className="max-w-[228px] px-3 py-1.5 rounded-full bg-light-surface-container-lowest dark:bg-light-surface-container-low border border-light-primary/60 shadow-md emerald-panel-shadow flex items-center gap-1.5 cursor-pointer hover:bg-light-surface-container transition-colors"
+        >
+          <span className="w-2 h-2 rounded-full bg-light-primary animate-pulse shrink-0" />
+          <span className="font-headline text-label-md text-light-on-surface shrink-0">
+            Auto
+          </span>
+          <span className="text-light-outline-variant">·</span>
+          <span className="font-body text-body-sm text-light-on-surface-variant truncate">
+            {routingDecision.stage === "selected" && routingDecision.agentName
+              ? `Starting ${routingDecision.agentName}...`
+              : "Choosing best model..."}
           </span>
         </div>
       ) : (
