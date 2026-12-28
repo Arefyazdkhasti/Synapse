@@ -259,6 +259,9 @@ function AgentConfigRow({
 
   useEffect(() => {
     setEnabled(agent.enabled);
+    if (!agent.enabled) {
+      setModelsOpen(false);
+    }
   }, [agent.enabled]);
 
   const activeOption =
@@ -294,6 +297,9 @@ function AgentConfigRow({
   const handleToggleEnabled = async () => {
     const next = !enabled;
     setEnabled(next);
+    if (!next) {
+      setModelsOpen(false);
+    }
     setSaving(true);
     await onSave({
       agentId: agent.id,
@@ -306,8 +312,8 @@ function AgentConfigRow({
 
   return (
     <div
-      className={`rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md transition-opacity duration-state-change ${
-        !enabled ? "opacity-75" : ""
+      className={`rounded-md bg-light-surface-container-low border border-light-outline-variant px-gutter-lg flex flex-col transition-all duration-state-change ${
+        enabled ? "py-gutter-lg gap-gutter-md" : "py-gutter-md opacity-75"
       }`}
     >
       <div className="flex items-center justify-between gap-gutter-sm">
@@ -358,7 +364,9 @@ function AgentConfigRow({
         </div>
       </div>
 
-      {agent.statusMessage && (
+      {enabled && (
+        <>
+          {agent.statusMessage && (
         <p className="font-body text-body-sm text-light-on-surface-variant">
           {agent.statusMessage}
         </p>
@@ -592,6 +600,8 @@ function AgentConfigRow({
           {saving ? "Saving..." : "Save & Check"}
         </button>
       </div>
+        </>
+      )}
     </div>
   );
 }
