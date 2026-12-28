@@ -1,0 +1,250 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-persian: "Vazirmatn";
+
+  /* Soft Mist & Calm Emerald — Light Palette */
+  --color-success: #108a60;
+  --color-warning: #d97706;
+  --color-agent-codex: #108a60;
+  --color-agent-grok: #1c2226;
+
+  --color-primary: #108a60;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #0d7350;
+  --color-on-primary-container: #e3faf0;
+  --color-secondary: #15946e;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: rgba(16, 138, 96, 0.12);
+  --color-on-secondary-container: #0b593e;
+  --color-tertiary: #117a58;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: rgba(16, 138, 96, 0.11);
+  --color-on-tertiary-container: #0b6647;
+  --color-error: #dc2626;
+  --color-on-error: #ffffff;
+  --color-error-container: rgba(220, 38, 38, 0.07);
+  --color-on-error-container: #991b1b;
+  --color-background: #f6f8f7;
+  --color-on-background: #171c1f;
+  --color-surface: #f6f8f7;
+  --color-surface-dim: #e5eae7;
+  --color-surface-bright: #ffffff;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #eef2f0;
+  --color-surface-container: #e7ecea;
+  --color-surface-container-high: #dfe6e3;
+  --color-surface-container-highest: #d7dfdc;
+  --color-on-surface: #171c1f;
+  --color-surface-variant: rgba(16, 138, 96, 0.08);
+  --color-on-surface-variant: #596369;
+  --color-outline: rgba(23, 28, 31, 0.18);
+  --color-outline-variant: rgba(23, 28, 31, 0.08);
+  --color-inverse-surface: #181e22;
+  --color-inverse-on-surface: #eef1f3;
+  --color-inverse-primary: #34d399;
+}
+
+html.dark {
+  /* Soft Obsidian & Calm Emerald — Dark Palette */
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-agent-codex: #34d399;
+  --color-agent-grok: #eaedf0;
+
+  --color-primary: #34d399;
+  --color-on-primary: #071c14;
+  --color-primary-container: #27b581;
+  --color-on-primary-container: #071c14;
+  --color-secondary: #5eead4;
+  --color-on-secondary: #071c14;
+  --color-secondary-container: rgba(52, 211, 153, 0.14);
+  --color-on-secondary-container: #6ee7b7;
+  --color-tertiary: #34d399;
+  --color-on-tertiary: #071c14;
+  --color-tertiary-container: rgba(52, 211, 153, 0.13);
+  --color-on-tertiary-container: #7ce8be;
+  --color-error: #fca5a5;
+  --color-on-error: #2d0a0c;
+  --color-error-container: rgba(248, 113, 113, 0.09);
+  --color-on-error-container: #fecaca;
+  --color-background: #0e1214;
+  --color-on-background: #eaedf0;
+  --color-surface: #0e1214;
+  --color-surface-dim: #0b0e10;
+  --color-surface-bright: #333d45;
+  --color-surface-container-lowest: #181e22;
+  --color-surface-container-low: #13181b;
+  --color-surface-container: #1e252a;
+  --color-surface-container-high: #252d33;
+  --color-surface-container-highest: #2c353c;
+  --color-on-surface: #eaedf0;
+  --color-surface-variant: rgba(52, 211, 153, 0.09);
+  --color-on-surface-variant: #9aa3ab;
+  --color-outline: rgba(255, 255, 255, 0.16);
+  --color-outline-variant: rgba(255, 255, 255, 0.075);
+  --color-inverse-surface: #eaedf0;
+  --color-inverse-on-surface: #13181b;
+  --color-inverse-primary: #108a60;
+}
+
+@layer base {
+  body {
+    font-family: "Inter", var(--font-persian, "Vazirmatn"), "Vazirmatn", "Estedad", "Sahel", "Shabnam", "Samim", "Parastoo", "Gandom", "Noto Naskh Arabic", sans-serif;
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
+    overflow: hidden;
+  }
+
+  html.mini-transparent,
+  body.mini-transparent {
+    background-color: transparent !important;
+  }
+
+  .font-headline,
+  .font-body,
+  .font-label {
+    font-family: "Inter", var(--font-persian, "Vazirmatn"), "Vazirmatn", "Estedad", "Sahel", "Shabnam", "Samim", "Parastoo", "Gandom", "Noto Naskh Arabic", sans-serif;
+  }
+
+  .font-mono {
+    font-family: "JetBrains Mono", var(--font-persian, "Vazirmatn"), "Vazirmatn", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 20;
+}
+
+/* Crisp custom scrollbars matching light/dark palettes */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-outline-variant);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-outline);
+}
+
+@keyframes synapse-float {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.025);
+  }
+}
+
+@keyframes synapse-float-active {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-1.5deg) scale(1);
+  }
+  50% {
+    transform: translateY(-6px) rotate(1.5deg) scale(1.05);
+  }
+}
+
+@keyframes synapse-orbit {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-synapse-idle {
+  animation: synapse-float 3.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.animate-synapse-active {
+  animation: synapse-float-active 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.animate-synapse-orbit {
+  animation: synapse-orbit 5s linear infinite;
+}
+
+@keyframes emerald-glow-pulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 2px rgba(52, 211, 153, 0.22));
+  }
+  50% {
+    filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.48));
+  }
+}
+
+@keyframes terminal-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.emerald-signal-glow {
+  animation: emerald-glow-pulse 2.8s ease-in-out infinite;
+}
+
+.emerald-panel-shadow {
+  box-shadow: 0 10px 30px rgba(15, 23, 20, 0.08), 0 0 0 1px rgba(15, 23, 20, 0.06);
+}
+
+html.dark .emerald-panel-shadow {
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.36), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.emerald-focus-ring:focus,
+.emerald-focus-ring:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(16, 138, 96, 0.18);
+}
+
+html.dark .emerald-focus-ring:focus,
+html.dark .emerald-focus-ring:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.22);
+}
+
+.terminal-shimmer-bar {
+  position: relative;
+  overflow: hidden;
+}
+
+.terminal-shimmer-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(0, 217, 146, 0.45),
+    transparent
+  );
+  animation: terminal-shimmer 1.6s ease-in-out infinite;
+}

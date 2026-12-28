@@ -1,0 +1,18 @@
+# Dependencies & Build Outputs
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Local Databases & Environment
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+.env
+.env.*
+
+# macOS & Logs
+.DS_Store
+*.log
+TcMDWhQL4ORtx-hc1e_DTsTyEcck-0glzOrU4QHAdXdPUElgut7oH5kMLvYdTYL7hqSiWNFqzIZVzFNuuAEmzh6OnVQq9oW3Gn1XHdQvnR5y7KEXNlUXWCh41PiPnGhWFmuj4c--qPbegpxJ5N0Lg3PtKUF7fvU_ogRJchwmuQtsUoa2O5rsOetZ3SFh08p1.jpeg

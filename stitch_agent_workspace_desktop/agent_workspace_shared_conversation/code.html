@@ -1,0 +1,574 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agent Workspace — Shared Conversation</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#005C45',
+        'warning': '#B45309',
+        'agent-gemini': '#1D4ED8',
+        'agent-codex': '#005C45',
+        'agent-claude': '#9F1239',
+        'light-primary': '#780026',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#9F1239',
+        'light-on-primary-container': '#FFADB6',
+        'light-secondary': '#1D4ED8',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#4069F2',
+        'light-on-secondary-container': '#FFFBFF',
+        'light-tertiary': '#004231',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#005C45',
+        'light-on-tertiary-container': '#88D2B5',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FCF9F9',
+        'light-on-background': '#1B1B1C',
+        'light-surface': '#FCF9F9',
+        'light-surface-dim': '#DCD9D9',
+        'light-surface-bright': '#FCF9F9',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F6F3F3',
+        'light-surface-container': '#F0EDED',
+        'light-surface-container-high': '#EAE7E7',
+        'light-surface-container-highest': '#E4E2E2',
+        'light-on-surface': '#1B1B1C',
+        'light-surface-variant': '#FDDADC',
+        'light-on-surface-variant': '#594143',
+        'light-outline': '#8C7072',
+        'light-outline-variant': '#E0BEC1',
+        'light-inverse-surface': '#303031',
+        'light-inverse-on-surface': '#F3F0F0',
+        'light-inverse-primary': '#FFB2BA',
+        'dark-primary': '#FFB2BA',
+        'dark-on-primary': '#670020',
+        'dark-primary-container': '#9F1239',
+        'dark-on-primary-container': '#FFADB6',
+        'dark-secondary': '#B7C4FF',
+        'dark-on-secondary': '#002682',
+        'dark-secondary-container': '#0040CB',
+        'dark-on-secondary-container': '#B2C0FF',
+        'dark-tertiary': '#8BD5B8',
+        'dark-on-tertiary': '#003829',
+        'dark-tertiary-container': '#005C45',
+        'dark-on-tertiary-container': '#88D2B5',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#131314',
+        'dark-on-background': '#E4E2E2',
+        'dark-surface': '#131314',
+        'dark-surface-dim': '#131314',
+        'dark-surface-bright': '#393939',
+        'dark-surface-container-lowest': '#0E0E0F',
+        'dark-surface-container-low': '#1B1B1C',
+        'dark-surface-container': '#1F2020',
+        'dark-surface-container-high': '#2A2A2A',
+        'dark-surface-container-highest': '#353535',
+        'dark-on-surface': '#E4E2E2',
+        'dark-surface-variant': '#594143',
+        'dark-on-surface-variant': '#E0BEC1',
+        'dark-outline': '#A8898C',
+        'dark-outline-variant': '#594143',
+        'dark-inverse-surface': '#E4E2E2',
+        'dark-inverse-on-surface': '#303031',
+        'dark-inverse-primary': '#B32446',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'headline': ['"Albert Sans"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['17px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'headline-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-md': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    body { font-family: 'Commissioner', 'Vazirmatn', sans-serif; }
+    .font-headline { font-family: 'Albert Sans', 'Vazirmatn', sans-serif; }
+    .font-body, .font-label { font-family: 'Commissioner', 'Vazirmatn', sans-serif; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface antialiased">
+
+  <div class="min-h-[1024px] w-full overflow-x-hidden flex flex-col bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- macOS Desktop Window Titlebar -->
+    <header class="h-12 px-gutter-lg bg-light-surface-container-low border-b border-light-outline-variant flex items-center justify-between gap-gutter-lg">
+      <div class="flex items-center gap-gutter-md min-w-0">
+        <div class="flex items-center gap-gutter-sm shrink-0" dir="ltr">
+          <span class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Agent Workspace</span>
+          <span class="px-gutter-sm py-0.5 rounded-sm bg-light-surface-container text-light-on-surface-variant font-mono text-mono-sm" data-design-text-token="mono-sm">macOS · v0.1</span>
+        </div>
+        <span class="text-light-outline-variant" aria-hidden="true">|</span>
+        <div class="flex items-center gap-gutter-xs text-light-on-surface-variant min-w-0">
+          <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">folder_open</span>
+          <span class="font-mono text-mono-sm" dir="ltr" data-design-text-token="mono-sm">~/projects/super_app</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-md shrink-0">
+        <div class="flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="SQLite Local Active" class="inline-block w-2 h-2 rounded-full bg-success"></span>
+          <span class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">SQLite Local · 3 CLI متصل</span>
+        </div>
+        <div class="flex items-center gap-1.5" dir="ltr" aria-hidden="true">
+          <span class="w-3 h-3 rounded-full bg-light-surface-dim border border-light-outline-variant"></span>
+          <span class="w-3 h-3 rounded-full bg-light-surface-dim border border-light-outline-variant"></span>
+          <span class="w-3 h-3 rounded-full bg-light-primary border border-light-primary"></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Three-Pane Desktop Workspace -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-[256px_minmax(0,1fr)_296px]">
+
+      <!-- Sidebar: Workspace, Agents, Conversations -->
+      <aside class="min-w-0 bg-light-surface-container-low border-l border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-xl">
+        <!-- Workspace Section -->
+        <section class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-light-on-surface-variant" dir="ltr" data-design-text-token="label-sm">WORKSPACE</span>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant" dir="ltr" data-design-text-token="mono-sm">Flutter</span>
+          </div>
+          <div class="rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">deployed_code</span>
+              <div class="flex flex-col">
+                <span class="font-headline text-headline-sm text-light-on-surface" dir="ltr" data-design-text-token="headline-sm">Super App</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">مخزن محلی فعال</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">unfold_more</span>
+          </div>
+        </section>
+
+        <!-- Agents Section -->
+        <section class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-light-on-surface-variant" dir="ltr" data-design-text-token="label-sm">AGENTS</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Session مستقل</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="rounded bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-2.5 h-2.5 rounded-full bg-agent-gemini" aria-hidden="true"></span>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-lg text-light-on-surface" dir="ltr" data-design-text-token="label-lg">Gemini</span>
+                  <span class="font-mono text-mono-sm text-light-on-surface-variant" dir="ltr" data-design-text-token="mono-sm">Headless JSONL</span>
+                </div>
+              </div>
+              <span class="font-label text-label-sm text-success" data-design-text-token="label-sm">آماده</span>
+            </div>
+
+            <div class="rounded bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-2.5 h-2.5 rounded-full bg-agent-codex" aria-hidden="true"></span>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-lg text-light-on-surface" dir="ltr" data-design-text-token="label-lg">Codex</span>
+                  <span class="font-mono text-mono-sm text-light-on-surface-variant" dir="ltr" data-design-text-token="mono-sm">App Server</span>
+                </div>
+              </div>
+              <span id="codex-sidebar-status" class="font-label text-label-sm text-warning" data-design-text-token="label-sm">در انتظار تأیید</span>
+            </div>
+
+            <div class="rounded bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-2.5 h-2.5 rounded-full bg-agent-claude" aria-hidden="true"></span>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-lg text-light-on-surface" dir="ltr" data-design-text-token="label-lg">Claude</span>
+                  <span class="font-mono text-mono-sm text-light-on-surface-variant" dir="ltr" data-design-text-token="mono-sm">CLI Stream JSON</span>
+                </div>
+              </div>
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">آماده‌باش</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Conversations Section -->
+        <section class="flex flex-col gap-gutter-sm flex-1">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-light-on-surface-variant" dir="ltr" data-design-text-token="label-sm">CONVERSATIONS</span>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <a href="#architecture-review" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="rounded bg-light-surface-container-lowest border border-light-primary p-gutter-md flex flex-col gap-gutter-xs transition-colors duration-state-change ease-state-change">
+              <header class="flex items-center justify-between gap-gutter-xs">
+                <h3 class="font-headline text-headline-sm text-light-on-surface" dir="ltr" data-design-text-token="headline-sm">Architecture Review</h3>
+              </header>
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">مکالمه مشترک · فعال</p>
+                <span class="font-label text-label-sm text-light-primary tabular-nums" data-design-text-token="label-sm">۳ Agent</span>
+              </div>
+            </a>
+
+            <a href="#refactoring-plan" data-component-id="card-interactive-secondary" data-component-type="card" data-component-variant="interactive" class="rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs hover:bg-light-surface-container transition-colors duration-state-change ease-state-change">
+              <header class="flex items-center justify-between gap-gutter-xs">
+                <h3 class="font-headline text-headline-sm text-light-on-surface" dir="ltr" data-design-text-token="headline-sm">Refactoring Plan</h3>
+              </header>
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">ذخیره‌شده · ۱۴ دقیقه پیش</p>
+                <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums" data-design-text-token="label-sm">۲ Agent</span>
+              </div>
+            </a>
+          </div>
+
+          <div class="mt-auto pt-gutter-md">
+            <!-- COMPONENT: button-with-icon -->
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">گفت‌وگوی جدید</span>
+            </button>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Main Chat: Shared Conversation & Event Timeline -->
+      <main class="bg-light-surface flex flex-col justify-between min-w-0">
+        <!-- Conversation Header -->
+        <div class="px-gutter-xl py-gutter-lg border-b border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <h1 class="font-headline text-headline-lg text-light-on-surface" dir="ltr" data-design-text-token="headline-lg">Architecture Review</h1>
+              <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Shared Session</span>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+              تاریخچه مشترک بین Gemini، Codex و Claude با اجرای مستقل هر CLI
+            </p>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <span class="px-gutter-md py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
+              سیاست: Manual
+            </span>
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="توقف اجرای فعلی" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-primary transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[18px]">stop_circle</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Timeline Stream -->
+        <div class="flex-1 px-gutter-xl py-gutter-xl">
+          <div class="max-w-3xl mx-auto flex flex-col gap-gutter-xl">
+
+            <!-- Event 1: User Message -->
+            <article class="flex flex-col gap-gutter-xs items-start">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">شما</span>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" dir="ltr" data-design-text-token="mono-sm">10:00</span>
+              </div>
+              <div class="rounded-md bg-light-surface-container border border-light-outline-variant px-gutter-lg py-gutter-md max-w-prose">
+                <p class="font-body text-body-lg text-light-on-surface text-pretty" data-design-text-token="body-lg">
+                  لطفاً معماری پروژه Flutter را بررسی کنید و مشکلات احتمالی را پیدا کنید.
+                </p>
+              </div>
+            </article>
+
+            <!-- Event 2: Gemini Analysis -->
+            <!-- COMPONENT: card-elevated -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-2.5 h-2.5 rounded-full bg-agent-gemini" aria-hidden="true"></span>
+                  <h3 class="font-headline text-headline-sm text-light-on-surface" dir="ltr" data-design-text-token="headline-sm">Gemini</h3>
+                  <!-- COMPONENT: badge-status-completed -->
+                  <span data-component-id="badge-status-completed" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-tertiary text-light-on-tertiary font-label text-label-sm">
+                    <span data-design-text-token="label-sm">تکمیل شد</span>
+                  </span>
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" dir="ltr" data-design-text-token="mono-sm">10:01 · stream-json</span>
+              </header>
+
+              <div class="flex flex-col gap-gutter-sm max-w-prose">
+                <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
+                  ساختار پروژه را بررسی کردم. سه مشکل اصلی در لایه Routing و مرز ماژول‌ها پیدا شد:
+                </p>
+                <ul class="flex flex-col gap-gutter-xs font-body text-body-md text-light-on-surface pr-gutter-lg list-disc">
+                  <li data-design-text-token="body-md">وابستگی مستقیم <code class="font-mono text-mono-sm bg-light-surface-container px-1.5 py-0.5 rounded-sm" dir="ltr">lib/core/router.dart</code> به ماژول‌های <code class="font-mono text-mono-sm bg-light-surface-container px-1.5 py-0.5 rounded-sm" dir="ltr">feature_checkout</code> و <code class="font-mono text-mono-sm bg-light-surface-container px-1.5 py-0.5 rounded-sm" dir="ltr">feature_profile</code></li>
+                  <li data-design-text-token="body-md">نبود Guard متمرکز برای بررسی وضعیت Session پیش از ورود به صفحات حساس</li>
+                  <li data-design-text-token="body-md">تکرار تعریف Routeهای تو در تو در Feature Moduleهای فرعی</li>
+                </ul>
+              </div>
+            </article>
+
+            <!-- Event 3: Delegation Request Card (Interactive Approval) -->
+            <!-- COMPONENT: card-action -->
+            <article id="delegation-card" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md bg-light-surface-container-lowest border border-light-primary shadow-sm p-gutter-lg flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">alt_route</span>
+                  <h3 class="font-headline text-headline-sm text-light-on-surface" dir="ltr" data-design-text-token="headline-sm">Agent Delegation · Gemini → Codex</h3>
+                </div>
+                <!-- COMPONENT: badge-status-warning -->
+                <span id="delegation-badge" data-component-id="badge-status-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm">
+                  <span id="delegation-badge-text" data-design-text-token="label-sm">نیاز به تأیید</span>
+                </span>
+              </header>
+
+              <div class="flex flex-col gap-gutter-sm">
+                <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
+                  Gemini درخواست کرده Codex معماری Routing را برای اعتبارسنجی فنی مستقل بررسی کند.
+                </p>
+                <div class="flex flex-wrap items-center gap-gutter-xs" dir="ltr">
+                  <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Context:</span>
+                  <span class="px-gutter-sm py-0.5 rounded-sm bg-light-surface-container font-mono text-mono-sm text-light-on-surface" data-design-text-token="mono-sm">conversation_summary</span>
+                  <span class="px-gutter-sm py-0.5 rounded-sm bg-light-surface-container font-mono text-mono-sm text-light-on-surface" data-design-text-token="mono-sm">gemini_analysis</span>
+                  <span class="px-gutter-sm py-0.5 rounded-sm bg-light-surface-container font-mono text-mono-sm text-light-on-surface" data-design-text-token="mono-sm">lib/core/router.dart</span>
+                </div>
+              </div>
+
+              <footer id="delegation-actions" class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                <!-- COMPONENT: button-secondary -->
+                <button id="reject-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-lg">رد درخواست</span>
+                </button>
+                <!-- COMPONENT: button-primary -->
+                <button id="approve-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-lg">تأیید و اجرای Codex</span>
+                </button>
+              </footer>
+            </article>
+
+            <!-- Event 4: Codex Response (revealed on approval) -->
+            <article id="codex-turn" hidden data-component-id="card-elevated-codex" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-2.5 h-2.5 rounded-full bg-agent-codex" aria-hidden="true"></span>
+                  <h3 class="font-headline text-headline-sm text-light-on-surface" dir="ltr" data-design-text-token="headline-sm">Codex</h3>
+                  <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-tertiary text-light-on-tertiary font-label text-label-sm">
+                    <span data-design-text-token="label-sm">تکمیل شد</span>
+                  </span>
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" dir="ltr" data-design-text-token="mono-sm">10:03 · app-server</span>
+              </header>
+
+              <p class="font-body text-body-md text-light-on-surface text-pretty max-w-prose" data-design-text-token="body-md">
+                تحلیل Gemini را روی <code class="font-mono text-mono-sm bg-light-surface-container px-1.5 py-0.5 rounded-sm" dir="ltr">lib/core/router.dart</code> بررسی کردم. مشکل اصلی وابستگی چرخه‌ای بین Router و Feature Moduleهاست؛ با تعریف Route Contract انتزاعی در لایه Core می‌توان هر دو مشکل Guard و وابستگی را یک‌جا حل کرد.
+              </p>
+            </article>
+
+          </div>
+        </div>
+
+        <!-- Shared Conversation Composer -->
+        <div class="px-gutter-xl py-gutter-lg bg-light-surface-container-lowest border-t border-light-outline-variant">
+          <div class="max-w-3xl mx-auto flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-xs" dir="ltr">
+                <button type="button" class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container hover:bg-light-surface-container-high font-mono text-mono-sm text-light-on-surface transition-colors duration-state-change" data-design-text-token="mono-sm">/gemini</button>
+                <button type="button" class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container hover:bg-light-surface-container-high font-mono text-mono-sm text-light-on-surface transition-colors duration-state-change" data-design-text-token="mono-sm">/codex</button>
+                <button type="button" class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container hover:bg-light-surface-container-high font-mono text-mono-sm text-light-on-surface transition-colors duration-state-change" data-design-text-token="mono-sm">/claude</button>
+              </div>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">ارسال به Timeline مشترک</span>
+            </div>
+
+            <div class="flex items-center gap-gutter-sm">
+              <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex-1">
+                <span class="sr-only font-label text-label-md" data-design-text-token="label-md">پیام جدید</span>
+                <input type="text" placeholder="پیام به همه Agentها یا دستور با /gemini، /codex، /claude..." class="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+              </label>
+              <button type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span>
+                <span data-design-text-token="label-lg">ارسال</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Inspector: Approval Center, Context Snapshot, Independent Sessions -->
+      <aside class="bg-light-surface-container-low border-r border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-xl">
+        <!-- Inspector Header + Pending Count -->
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Inspector</h2>
+          <div class="flex items-center gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">تأییدهای باز</span>
+            <!-- COMPONENT: badge-numeric -->
+            <span id="approval-count-badge" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[20px] h-5 px-gutter-xs rounded-full bg-light-primary/10 text-light-primary font-label text-label-sm tabular-nums">
+              <span id="approval-count-text" data-design-text-token="label-sm">1</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Approval Center Block -->
+        <section class="flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-sm text-light-on-surface-variant" dir="ltr" data-design-text-token="label-sm">APPROVAL CENTER</span>
+          <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-lg text-light-on-surface" dir="ltr" data-design-text-token="label-lg">Gemini → Codex</span>
+              <span id="inspector-approval-status" class="font-label text-label-sm text-warning" data-design-text-token="label-sm">در انتظار</span>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+              دسترسی Codex محدود به خواندن فایل‌های انتخابی است؛ اجرای Shell مجاز نیست.
+            </p>
+            <div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant">
+              <span class="font-mono text-mono-sm text-light-on-surface-variant" dir="ltr" data-design-text-token="mono-sm">policy: manual</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant" dir="ltr" data-design-text-token="mono-sm">scope: read-only</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Context Snapshot Inspector -->
+        <section class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-light-on-surface-variant" dir="ltr" data-design-text-token="label-sm">CONTEXT SNAPSHOT</span>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant" dir="ltr" data-design-text-token="mono-sm">ctx_04a</span>
+          </div>
+          <!-- COMPONENT: card-interactive-2 -->
+          <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm hover:bg-light-surface-container transition-colors duration-state-change ease-state-change cursor-pointer">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h3 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">بسته Context ارسالی</h3>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" dir="ltr" data-design-text-token="mono-sm">4.8 KB</span>
+            </header>
+            <ul class="flex flex-col gap-gutter-xs font-mono text-mono-sm text-light-on-surface-variant" dir="ltr">
+              <li data-design-text-token="mono-sm">• System Instructions</li>
+              <li data-design-text-token="mono-sm">• Shared History (2 turns)</li>
+              <li data-design-text-token="mono-sm">• Gemini Analysis</li>
+              <li data-design-text-token="mono-sm">• lib/core/router.dart</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Independent Native Sessions -->
+        <section class="flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-sm text-light-on-surface-variant" dir="ltr" data-design-text-token="label-sm">NATIVE SESSIONS</span>
+          <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-light-on-surface" dir="ltr" data-design-text-token="label-md">Gemini</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant" dir="ltr" data-design-text-token="mono-sm">gem_8841</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-light-on-surface" dir="ltr" data-design-text-token="label-md">Codex</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant" dir="ltr" data-design-text-token="mono-sm">thr_209</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-light-on-surface" dir="ltr" data-design-text-token="label-md">Claude</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant" dir="ltr" data-design-text-token="mono-sm">91c4f0</span>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const approveBtn = document.getElementById('approve-btn');
+      const rejectBtn = document.getElementById('reject-btn');
+      const delegationActions = document.getElementById('delegation-actions');
+      const delegationBadge = document.getElementById('delegation-badge');
+      const delegationBadgeText = document.getElementById('delegation-badge-text');
+      const codexTurn = document.getElementById('codex-turn');
+      const approvalCountText = document.getElementById('approval-count-text');
+      const inspectorStatus = document.getElementById('inspector-approval-status');
+      const codexSidebarStatus = document.getElementById('codex-sidebar-status');
+
+      if (approveBtn) {
+        approveBtn.addEventListener('click', function () {
+          if (delegationActions) delegationActions.hidden = true;
+          if (delegationBadge) {
+            delegationBadge.className = 'inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-tertiary text-light-on-tertiary font-label text-label-sm';
+          }
+          if (delegationBadgeText) delegationBadgeText.textContent = 'تأیید و اجرا شد';
+          if (codexTurn) codexTurn.hidden = false;
+          if (approvalCountText) approvalCountText.textContent = '0';
+          if (inspectorStatus) {
+            inspectorStatus.textContent = 'تکمیل شد';
+            inspectorStatus.className = 'font-label text-label-sm text-success';
+          }
+          if (codexSidebarStatus) {
+            codexSidebarStatus.textContent = 'آماده';
+            codexSidebarStatus.className = 'font-label text-label-sm text-success';
+          }
+        });
+      }
+
+      if (rejectBtn) {
+        rejectBtn.addEventListener('click', function () {
+          if (delegationActions) delegationActions.hidden = true;
+          if (delegationBadgeText) delegationBadgeText.textContent = 'رد شد';
+          if (approvalCountText) approvalCountText.textContent = '0';
+          if (inspectorStatus) {
+            inspectorStatus.textContent = 'رد شده';
+            inspectorStatus.className = 'font-label text-label-sm text-light-error';
+          }
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
