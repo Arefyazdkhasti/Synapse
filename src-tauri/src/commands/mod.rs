@@ -3,8 +3,9 @@ use crate::application::{
     agent_service, editor_service, orchestrator, router_engine, workspace_service,
 };
 use crate::domain::{
-    ActorKind, AgentInfo, AgentModelOption, AgentProvider, BootstrapPayload, ConversationDetail,
-    ConversationSummary, DelegationRequest, RouteRecommendation, Workspace,
+    ActorKind, AgentInfo, AgentModelOption, AgentProvider, BootstrapPayload,
+    CommandApprovalDecision, CommandApprovalRequest, ConversationDetail, ConversationSummary,
+    DelegationRequest, RouteRecommendation, Workspace,
 };
 use crate::infrastructure::process_manager::ProcessManager;
 use crate::infrastructure::repositories::Repository;
@@ -33,6 +34,7 @@ pub struct LiveExecutionSummary {
 pub struct LiveStatusPayload {
     pub running_executions: Vec<LiveExecutionSummary>,
     pub pending_delegations: Vec<DelegationRequest>,
+    pub pending_command_approvals: Vec<CommandApprovalRequest>,
     pub active_agent_count: usize,
 }
 
@@ -333,6 +335,23 @@ pub async fn reject_delegation(
 }
 
 #[tauri::command]
+pub async fn resolve_command_approval(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    approval_id: String,
+    decision: CommandApprovalDecision,
+) -> Result<(), String> {
+    orchestrator::resolve_command_approval(
+        &app,
+        &state.repo,
+        &state.process_manager,
+        &approval_id,
+        decision,
+    )
+    .await
+}
+
+#[tauri::command]
 pub async fn get_live_status(state: State<'_, AppState>) -> Result<LiveStatusPayload, String> {
     let running_raw = state.process_manager.running_agents().await;
     let running_executions = running_raw
@@ -351,6 +370,7 @@ pub async fn get_live_status(state: State<'_, AppState>) -> Result<LiveStatusPay
         .list_all_pending_delegations()
         .await
         .map_err(|e| e.to_string())?;
+    let pending_command_approvals = state.process_manager.list_pending_approvals().await;
 
     let agents = agent_service::probe_all_agents(&state.repo, &state.process_manager).await?;
     let active_agent_count = agents
@@ -367,6 +387,7 @@ pub async fn get_live_status(state: State<'_, AppState>) -> Result<LiveStatusPay
     Ok(LiveStatusPayload {
         running_executions,
         pending_delegations,
+        pending_command_approvals,
         active_agent_count,
     })
 }

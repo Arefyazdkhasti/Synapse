@@ -229,9 +229,41 @@ export interface LiveExecutionSummary {
   agentId: AgentProvider;
 }
 
+export const CommandApprovalDecisionSchema = z.enum([
+  "accept",
+  "accept_for_session",
+  "decline",
+]);
+export type CommandApprovalDecision = z.infer<typeof CommandApprovalDecisionSchema>;
+
+export const CommandApprovalStatusSchema = z.enum([
+  "pending",
+  "approved",
+  "approved_for_session",
+  "rejected",
+  "cancelled",
+]);
+export type CommandApprovalStatus = z.infer<typeof CommandApprovalStatusSchema>;
+
+export const CommandApprovalRequestSchema = z.object({
+  id: z.string(),
+  conversationId: z.string(),
+  executionId: z.string(),
+  agentId: AgentProviderSchema,
+  kind: z.string(),
+  command: z.string().nullable(),
+  cwd: z.string().nullable(),
+  reason: z.string().nullable(),
+  networkHost: z.string().nullable(),
+  status: CommandApprovalStatusSchema,
+  createdAt: z.string(),
+});
+export type CommandApprovalRequest = z.infer<typeof CommandApprovalRequestSchema>;
+
 export interface LiveStatusPayload {
   runningExecutions: LiveExecutionSummary[];
   pendingDelegations: z.infer<typeof DelegationRequestSchema>[];
+  pendingCommandApprovals: CommandApprovalRequest[];
   activeAgentCount: number;
 }
 

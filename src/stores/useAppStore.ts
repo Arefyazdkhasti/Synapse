@@ -19,6 +19,9 @@ import type {
   AgentModelOption,
   AgentProvider,
   CanonicalEvent,
+  CommandApprovalDecision,
+  CommandApprovalRequest,
+  CommandApprovalStatus,
   ContextSnapshot,
   ConversationDetail,
   ConversationSummary,
@@ -73,6 +76,7 @@ interface AppState {
 
   streamingBuffers: Record<string, ActiveStreamBuffer>;
   autoRoutingState: AutoRoutingState | null;
+  commandApprovals: Record<string, CommandApprovalRequest>;
   selectedAgent: AgentProvider;
   routingMode: RoutingMode;
   selectedFiles: string[];
@@ -132,6 +136,10 @@ interface AppState {
   cancelExecutions: () => Promise<void>;
   approveDelegation: (delegationId: string) => Promise<void>;
   rejectDelegation: (delegationId: string) => Promise<void>;
+  resolveCommandApproval: (
+    approvalId: string,
+    decision: CommandApprovalDecision
+  ) => Promise<void>;
 
   refreshAgents: () => Promise<void>;
   loadAgentModels: (agentId?: AgentProvider) => Promise<void>;
@@ -146,6 +154,7 @@ interface AppState {
   handleStreamDelta: (delta: StreamDeltaEvent) => void;
   handleToolActivity: (tool: ToolActivityEvent) => void;
   handleExecutionState: (state: ExecutionStateChangedEvent) => void;
+  handleCommandApproval: (approval: CommandApprovalRequest) => void;
   handleRoutingDecision: (decision: RoutingDecisionEvent) => void;
   handleSnapshot: (snap: ContextSnapshot) => void;
 }
@@ -170,6 +179,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   streamingBuffers: {},
   autoRoutingState: null,
+  commandApprovals: {},
   selectedAgent: "gemini",
   routingMode: "manual",
   selectedFiles: [],
@@ -267,6 +277,14 @@ export const useAppStore = create<AppState>((set, get) => ({
         boot.agents.find((a) => a.enabled)?.id ??
         "gemini";
 
+      const liveStatus = await api.getLiveStatus().catch(() => null);
+      const initialApprovals: Record<string, CommandApprovalRequest> = {};
+      if (liveStatus) {
+        for (const a of liveStatus.pendingCommandApprovals) {
+          initialApprovals[a.id] = a;
+        }
+      }
+
       set({
         loading: false,
         workspaces: boot.workspaces,
@@ -277,6 +295,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         activeConversationId: firstConv?.id ?? null,
         detail,
         selectedAgent: firstAvailable,
+        commandApprovals: initialApprovals,
       });
       void get().loadAgentModels();
     } catch (err) {
@@ -493,6 +512,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
+  resolveCommandApproval: async (approvalId, decision) => {
+    set({ errorBanner: null });
+    try {
+      await api.resolveCommandApproval(approvalId, decision);
+    } catch (err) {
+      set({ errorBanner: err instanceof Error ? err.message : String(err) });
+    }
+  },
+
   refreshAgents: async () => {
     set({ probingAgents: true });
     try {
@@ -556,7 +584,25 @@ export const useAppStore = create<AppState>((set, get) => ({
 
         const nextEvents = [...s.detail.events, ev];
         const nextBuffers = { ...s.streamingBuffers };
+        const nextApprovals = { ...s.commandApprovals };
         let nextAutoRouting = s.autoRoutingState;
+
+        if (ev.eventType === "agent.command_approval.requested" && ev.payload.approval) {
+          const appr = ev.payload.approval as CommandApprovalRequest;
+          if (!nextApprovals[appr.id]) {
+            nextApprovals[appr.id] = appr;
+          }
+        }
+        if (ev.eventType === "agent.command_approval.resolved") {
+          const approvalId = String(ev.payload.approvalId ?? "");
+          const status = ev.payload.status as CommandApprovalStatus | undefined;
+          if (approvalId && status && nextApprovals[approvalId]) {
+            nextApprovals[approvalId] = {
+              ...nextApprovals[approvalId],
+              status,
+            };
+          }
+        }
 
         if (ev.eventType === "agent.turn.started" && ev.executionId) {
           const meta = ev.payload.routingMeta as
@@ -605,6 +651,7 @@ export const useAppStore = create<AppState>((set, get) => ({
             events: nextEvents,
           },
           streamingBuffers: nextBuffers,
+          commandApprovals: nextApprovals,
           autoRoutingState: nextAutoRouting,
         };
       });
@@ -717,6 +764,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (execState.status !== "running") {
       get().refreshAgents();
     }
+  },
+
+  handleCommandApproval: (approval) => {
+    set((s) => ({
+      commandApprovals: {
+        ...s.commandApprovals,
+        [approval.id]: approval,
+      },
+    }));
   },
 
   handleRoutingDecision: (decision) => {

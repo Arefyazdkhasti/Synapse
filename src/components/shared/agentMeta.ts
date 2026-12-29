@@ -1,4 +1,9 @@
-import type { AgentProvider, AgentStatus, DelegationStatus } from "../../types/domain";
+import type {
+  AgentProvider,
+  AgentStatus,
+  CommandApprovalStatus,
+  DelegationStatus,
+} from "../../types/domain";
 
 export function agentDotClass(agent: AgentProvider): string {
   switch (agent) {
@@ -93,6 +98,39 @@ export function delegationStatusBadge(status: DelegationStatus): {
     case "failed":
       return {
         text: "Failed",
+        className: "bg-light-error-container text-light-on-error-container",
+      };
+    case "cancelled":
+      return {
+        text: "Cancelled",
+        className: "bg-light-surface-container text-light-on-surface-variant",
+      };
+  }
+}
+
+export function commandApprovalStatusBadge(status: CommandApprovalStatus): {
+  text: string;
+  className: string;
+} {
+  switch (status) {
+    case "pending":
+      return {
+        text: "Approval Needed",
+        className: "bg-light-surface-variant text-light-on-surface-variant",
+      };
+    case "approved":
+      return {
+        text: "Approved",
+        className: "bg-light-tertiary-container text-light-on-tertiary-container",
+      };
+    case "approved_for_session":
+      return {
+        text: "Approved (Session)",
+        className: "bg-light-tertiary-container text-light-on-tertiary-container",
+      };
+    case "rejected":
+      return {
+        text: "Rejected",
         className: "bg-light-error-container text-light-on-error-container",
       };
     case "cancelled":

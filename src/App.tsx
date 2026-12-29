@@ -33,6 +33,7 @@ function MainWorkspace() {
   const handleStreamDelta = useAppStore((s) => s.handleStreamDelta);
   const handleToolActivity = useAppStore((s) => s.handleToolActivity);
   const handleExecutionState = useAppStore((s) => s.handleExecutionState);
+  const handleCommandApproval = useAppStore((s) => s.handleCommandApproval);
   const handleRoutingDecision = useAppStore((s) => s.handleRoutingDecision);
   const handleSnapshot = useAppStore((s) => s.handleSnapshot);
   const setDecisionBanner = useAppStore((s) => s.setDecisionBanner);
@@ -60,6 +61,7 @@ function MainWorkspace() {
       onStreamDelta: handleStreamDelta,
       onToolActivity: handleToolActivity,
       onExecutionState: handleExecutionState,
+      onCommandApproval: handleCommandApproval,
       onRoutingDecision: handleRoutingDecision,
       onSnapshot: handleSnapshot,
       onDecisionNeeded: (decision) => {
@@ -81,6 +83,7 @@ function MainWorkspace() {
     handleStreamDelta,
     handleToolActivity,
     handleExecutionState,
+    handleCommandApproval,
     handleRoutingDecision,
     handleSnapshot,
     setDecisionBanner,

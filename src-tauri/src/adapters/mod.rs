@@ -7,7 +7,7 @@ pub mod grok;
 pub mod model_catalog;
 pub mod opencode;
 
-use crate::domain::{AgentProvider, AgentStatus, ExecutionScope};
+use crate::domain::{AgentProvider, AgentStatus, CommandApprovalDecision, ExecutionScope};
 use async_trait::async_trait;
 use delegation_parser::ParsedDelegation;
 use std::collections::HashMap;
@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use thiserror::Error;
 use tokio::process::Command;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 
 #[derive(Debug, Error)]
@@ -63,7 +63,17 @@ pub struct TurnUsage {
     pub quota_used_percent: Option<f64>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
+pub struct AdapterApprovalRequest {
+    pub kind: String,
+    pub command: Option<String>,
+    pub cwd: Option<String>,
+    pub reason: Option<String>,
+    pub network_host: Option<String>,
+    pub respond_tx: oneshot::Sender<CommandApprovalDecision>,
+}
+
+#[derive(Debug)]
 pub enum NormalizedAgentEvent {
     SessionBound {
         native_session_id: String,
@@ -76,6 +86,7 @@ pub enum NormalizedAgentEvent {
         summary: String,
         status: ToolStatus,
     },
+    ApprovalRequested(AdapterApprovalRequest),
     StderrDiagnostic {
         line: String,
     },

@@ -4,11 +4,16 @@ import { useAppStore } from "../../stores/useAppStore";
 import {
   agentDisplayName,
   agentDotClass,
+  commandApprovalStatusBadge,
   delegationStatusBadge,
   formatShortTime,
 } from "../shared/agentMeta";
 import { MessageContent } from "./MessageContent";
-import type { AgentProvider } from "../../types/domain";
+import type {
+  AgentProvider,
+  CommandApprovalRequest,
+  CommandApprovalStatus,
+} from "../../types/domain";
 
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
@@ -140,6 +145,7 @@ export function ConversationTimeline() {
   const detail = useAppStore((s) => s.detail);
   const streamingBuffers = useAppStore((s) => s.streamingBuffers);
   const autoRoutingState = useAppStore((s) => s.autoRoutingState);
+  const commandApprovals = useAppStore((s) => s.commandApprovals);
   const agents = useAppStore((s) => s.agents);
   const workspaces = useAppStore((s) => s.workspaces);
   const errorBanner = useAppStore((s) => s.errorBanner);
@@ -153,6 +159,7 @@ export function ConversationTimeline() {
   const cancelExecutions = useAppStore((s) => s.cancelExecutions);
   const approveDelegation = useAppStore((s) => s.approveDelegation);
   const rejectDelegation = useAppStore((s) => s.rejectDelegation);
+  const resolveCommandApproval = useAppStore((s) => s.resolveCommandApproval);
   const setInspectedSnapshot = useAppStore((s) => s.setInspectedSnapshot);
   const setShowAgentSettings = useAppStore((s) => s.setShowAgentSettings);
   const addWorkspace = useAppStore((s) => s.addWorkspace);
@@ -160,6 +167,10 @@ export function ConversationTimeline() {
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const activeBuffers = Object.values(streamingBuffers);
+  const pendingCommandApprovals = Object.values(commandApprovals).filter(
+    (a) => a.status === "pending"
+  );
+  const focusCommandApproval = pendingCommandApprovals[0] ?? null;
   const showAutoRoutingCard =
     autoRoutingState !== null &&
     (!detail || autoRoutingState.conversationId === detail.conversation.id);
@@ -240,6 +251,59 @@ export function ConversationTimeline() {
           </button>
         </div>
       </div>
+
+      {/* Pending Command / Shell Approval Attention Banner */}
+      {focusCommandApproval && (
+        <div className="shrink-0 mx-gutter-xl mt-gutter-md rounded bg-light-surface-variant border border-warning/60 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md shadow-sm">
+          <div className="flex items-center gap-gutter-sm min-w-0">
+            <span className="material-symbols-outlined text-[18px] text-warning shrink-0">
+              terminal
+            </span>
+            <div className="flex flex-col min-w-0">
+              <span className="font-label text-label-md text-light-on-surface">
+                Command approval needed:{" "}
+                <span dir="ltr">{agentDisplayName(focusCommandApproval.agentId)}</span>
+                {focusCommandApproval.networkHost ? ` · ${focusCommandApproval.networkHost}` : ""}
+              </span>
+              <span className="font-mono text-mono-sm text-light-on-surface-variant truncate" dir="ltr">
+                {focusCommandApproval.command ?? focusCommandApproval.reason ?? "Elevated execution requested"}
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-gutter-xs shrink-0">
+            {detail?.conversation.id !== focusCommandApproval.conversationId && (
+              <button
+                type="button"
+                onClick={() => void selectConversation(focusCommandApproval.conversationId)}
+                className="px-gutter-sm py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm"
+              >
+                View
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void resolveCommandApproval(focusCommandApproval.id, "accept")}
+              className="px-gutter-sm py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container"
+            >
+              Approve & Run
+            </button>
+            <button
+              type="button"
+              onClick={() => void resolveCommandApproval(focusCommandApproval.id, "accept_for_session")}
+              className="px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:bg-light-surface-container"
+            >
+              Allow Session
+            </button>
+            <button
+              type="button"
+              onClick={() => void resolveCommandApproval(focusCommandApproval.id, "decline")}
+              className="px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-sm text-light-on-surface"
+            >
+              Reject
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Decision Needed Attention Banner */}
       {decisionBanner && (
@@ -546,6 +610,140 @@ export function ConversationTimeline() {
                             className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
                           >
                             <span>Approve & Run {agentDisplayName(del.targetAgent)}</span>
+                          </button>
+                        </footer>
+                      )}
+                    </article>
+                  );
+                }
+
+                if (ev.eventType === "agent.command_approval.requested") {
+                  const rawAppr = ev.payload.approval as CommandApprovalRequest | undefined;
+                  if (!rawAppr) return null;
+
+                  const resolvedEv = [...detail.events]
+                    .reverse()
+                    .find(
+                      (e) =>
+                        e.eventType === "agent.command_approval.resolved" &&
+                        e.payload.approvalId === rawAppr.id
+                    );
+                  const liveStatus = commandApprovals[rawAppr.id]?.status;
+                  const resolvedStatus = resolvedEv?.payload.status as
+                    | CommandApprovalStatus
+                    | undefined;
+                  const execStillActive =
+                    detail.activeExecutions.some((ex) => ex.id === rawAppr.executionId) ||
+                    Object.prototype.hasOwnProperty.call(streamingBuffers, rawAppr.executionId);
+                  const effectiveStatus: CommandApprovalStatus =
+                    liveStatus ??
+                    resolvedStatus ??
+                    (rawAppr.status === "pending" && !execStillActive
+                      ? "cancelled"
+                      : rawAppr.status);
+
+                  const badge = commandApprovalStatusBadge(effectiveStatus);
+                  const kindTitle =
+                    rawAppr.kind === "file_change"
+                      ? "File Write Approval"
+                      : rawAppr.kind === "permissions"
+                      ? "Sandbox Permission Approval"
+                      : "Shell Command Approval";
+                  const iconName =
+                    rawAppr.networkHost
+                      ? "public"
+                      : rawAppr.kind === "file_change"
+                      ? "edit_document"
+                      : "terminal";
+
+                  return (
+                    <article
+                      key={ev.id}
+                      className={`rounded-md bg-light-surface-container-lowest border p-gutter-lg flex flex-col gap-gutter-md ${
+                        effectiveStatus === "pending"
+                          ? "border-warning shadow-sm"
+                          : "border-light-outline-variant"
+                      }`}
+                    >
+                      <header className="flex items-center justify-between gap-gutter-sm">
+                        <div className="flex items-center gap-gutter-sm">
+                          <span
+                            className={`material-symbols-outlined text-[18px] ${
+                              effectiveStatus === "pending" ? "text-warning" : "text-light-primary"
+                            }`}
+                            aria-hidden="true"
+                          >
+                            {iconName}
+                          </span>
+                          <h3 className="font-headline text-headline-sm text-light-on-surface" dir="ltr">
+                            {kindTitle} · {agentDisplayName(rawAppr.agentId)}
+                          </h3>
+                        </div>
+                        <span
+                          role="status"
+                          className={`inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full font-label text-label-sm whitespace-nowrap ${badge.className}`}
+                        >
+                          <span>{badge.text}</span>
+                        </span>
+                      </header>
+
+                      <div className="flex flex-col gap-gutter-sm">
+                        {rawAppr.reason && (
+                          <p dir="auto" style={{ unicodeBidi: "plaintext" }} className="font-body text-body-md text-light-on-surface text-pretty">
+                            {rawAppr.reason}
+                          </p>
+                        )}
+
+                        {rawAppr.command && (
+                          <div
+                            dir="ltr"
+                            className="rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm"
+                          >
+                            <code className="font-mono text-mono-sm text-light-on-surface break-all">
+                              {rawAppr.command}
+                            </code>
+                            <CopyButton text={rawAppr.command} />
+                          </div>
+                        )}
+
+                        {(rawAppr.cwd || rawAppr.networkHost) && (
+                          <div className="flex flex-wrap items-center gap-gutter-xs" dir="ltr">
+                            {rawAppr.cwd && (
+                              <span className="px-gutter-sm py-0.5 rounded-sm bg-light-surface-container font-mono text-mono-sm text-light-on-surface-variant">
+                                cwd: {rawAppr.cwd}
+                              </span>
+                            )}
+                            {rawAppr.networkHost && (
+                              <span className="px-gutter-sm py-0.5 rounded-sm bg-light-surface-variant font-mono text-mono-sm text-light-on-surface">
+                                host: {rawAppr.networkHost}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {effectiveStatus === "pending" && (
+                        <footer className="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => void resolveCommandApproval(rawAppr.id, "decline")}
+                            className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change"
+                          >
+                            <span>Reject</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void resolveCommandApproval(rawAppr.id, "accept_for_session")}
+                            className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-low text-light-on-surface border border-light-outline-variant font-label text-label-md hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
+                          >
+                            <span>Allow for Session</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void resolveCommandApproval(rawAppr.id, "accept")}
+                            className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
+                          >
+                            <span>Approve & Run</span>
                           </button>
                         </footer>
                       )}

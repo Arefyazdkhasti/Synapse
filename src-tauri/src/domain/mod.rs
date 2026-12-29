@@ -333,3 +333,37 @@ pub struct RouteRecommendation {
     pub current_agent_id: Option<AgentProvider>,
     pub current_model_id: Option<String>,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CommandApprovalDecision {
+    Accept,
+    AcceptForSession,
+    Decline,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CommandApprovalStatus {
+    Pending,
+    Approved,
+    ApprovedForSession,
+    Rejected,
+    Cancelled,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CommandApprovalRequest {
+    pub id: String,
+    pub conversation_id: String,
+    pub execution_id: String,
+    pub agent_id: AgentProvider,
+    pub kind: String,
+    pub command: Option<String>,
+    pub cwd: Option<String>,
+    pub reason: Option<String>,
+    pub network_host: Option<String>,
+    pub status: CommandApprovalStatus,
+    pub created_at: String,
+}

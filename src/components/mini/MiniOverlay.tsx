@@ -7,7 +7,12 @@ import {
 } from "../../lib/preferences";
 import { api, subscribeWorkspaceEvents } from "../../lib/tauri";
 import { agentDisplayName, agentDotClass } from "../shared/agentMeta";
-import type { AgentProvider, DelegationRequest, RoutingDecisionEvent } from "../../types/domain";
+import type {
+  AgentProvider,
+  CommandApprovalRequest,
+  DelegationRequest,
+  RoutingDecisionEvent,
+} from "../../types/domain";
 
 interface MiniRunState {
   executionId: string;
@@ -20,6 +25,9 @@ export function MiniOverlay() {
   const [runs, setRuns] = useState<Record<string, MiniRunState>>({});
   const [routingDecision, setRoutingDecision] = useState<RoutingDecisionEvent | null>(null);
   const [pendingDelegations, setPendingDelegations] = useState<DelegationRequest[]>([]);
+  const [pendingCommandApprovals, setPendingCommandApprovals] = useState<
+    CommandApprovalRequest[]
+  >([]);
   const [activeAgentCount, setActiveAgentCount] = useState(0);
 
   const hydrate = async () => {
@@ -27,6 +35,7 @@ export function MiniOverlay() {
       const live = await api.getLiveStatus();
       setActiveAgentCount(live.activeAgentCount);
       setPendingDelegations(live.pendingDelegations);
+      setPendingCommandApprovals(live.pendingCommandApprovals);
       setRuns((prev) => {
         const next: Record<string, MiniRunState> = {};
         for (const r of live.runningExecutions) {
@@ -110,6 +119,9 @@ export function MiniOverlay() {
       onDecisionNeeded: () => {
         hydrate();
       },
+      onCommandApproval: () => {
+        hydrate();
+      },
       onPreferencesChanged: (prefs) => {
         applyThemeAndFont(prefs.theme, prefs.persianFont);
       },
@@ -126,7 +138,9 @@ export function MiniOverlay() {
 
   const runList = Object.values(runs);
   const topRun = runList[0] ?? null;
+  const topCommandApproval = pendingCommandApprovals[0] ?? null;
   const topDecision = pendingDelegations[0] ?? null;
+  const hasAlert = topDecision !== null || topCommandApproval !== null;
   const isBusy = runList.length > 0 || routingDecision !== null;
 
   return (
@@ -149,11 +163,11 @@ export function MiniOverlay() {
         className="relative flex items-center justify-center cursor-grab active:cursor-grabbing"
       >
         {/* Smooth ambient orbital ring when running or awaiting decision */}
-        {(isBusy || topDecision) && (
+        {(isBusy || hasAlert) && (
           <span
             data-tauri-drag-region
             className={`pointer-events-none absolute -inset-2 rounded-[22px] opacity-80 animate-synapse-orbit ${
-              topDecision
+              hasAlert
                 ? "bg-[conic-gradient(from_0deg,transparent_0%,rgba(245,158,11,0.65)_50%,transparent_100%)]"
                 : "bg-[conic-gradient(from_0deg,transparent_0%,rgba(0,184,123,0.65)_50%,transparent_100%)] dark:bg-[conic-gradient(from_0deg,transparent_0%,rgba(0,217,146,0.75)_50%,transparent_100%)]"
             }`}
@@ -167,13 +181,25 @@ export function MiniOverlay() {
           alt="Synapse"
           draggable={false}
           className={`relative w-14 h-14 object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.22)] dark:drop-shadow-[0_0_8px_rgba(0,217,146,0.35)] ${
-            isBusy || topDecision ? "animate-synapse-active" : "animate-synapse-idle"
+            isBusy || hasAlert ? "animate-synapse-active" : "animate-synapse-idle"
           }`}
         />
       </div>
 
       {/* Who & What Status Text Below the Logo (solid non-transparent pill) */}
-      {topDecision ? (
+      {topCommandApproval ? (
+        <button
+          type="button"
+          onClick={() => api.focusMainWindow()}
+          className="max-w-[228px] px-3 py-1.5 rounded-full bg-light-surface-container-lowest dark:bg-light-surface-container-low border border-warning shadow-md emerald-panel-shadow flex items-center gap-1.5 hover:bg-light-surface-container transition-colors"
+        >
+          <span className="w-2 h-2 rounded-full bg-warning animate-pulse shrink-0" />
+          <span className="font-label text-label-sm text-light-on-surface truncate">
+            Approve: {agentDisplayName(topCommandApproval.agentId)} ·{" "}
+            {topCommandApproval.command ?? "Shell command"}
+          </span>
+        </button>
+      ) : topDecision ? (
         <button
           type="button"
           onClick={() => api.focusMainWindow()}

@@ -1,16 +1,16 @@
 use super::delegation_parser::extract_delegations;
 use super::{
     configure_process_group, kill_child_process_group, resolve_executable, run_quick_command,
-    AdapterError, AgentAdapter, AgentProbeResult, AgentTurnOutcome, AgentTurnRequest,
-    NormalizedAgentEvent, ToolStatus, TurnUsage,
+    AdapterApprovalRequest, AdapterError, AgentAdapter, AgentProbeResult, AgentTurnOutcome,
+    AgentTurnRequest, NormalizedAgentEvent, ToolStatus, TurnUsage,
 };
-use crate::domain::{AgentStatus, ExecutionScope};
+use crate::domain::{AgentStatus, CommandApprovalDecision, ExecutionScope};
 use async_trait::async_trait;
 use serde_json::{json, Value};
 use std::process::Stdio;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::Command;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 
 pub struct CodexAdapter;
@@ -177,9 +177,9 @@ async fn execute_via_app_server(
     .await?;
 
     // 2. Start or resume thread
-    let sandbox_mode = match req.permission_scope {
-        ExecutionScope::ReadOnly => "read-only",
-        ExecutionScope::WorkspaceWrite => "workspace-write",
+    let (sandbox_mode, approval_policy, approvals_reviewer) = match req.permission_scope {
+        ExecutionScope::ReadOnly => ("read-only", "never", None),
+        ExecutionScope::WorkspaceWrite => ("workspace-write", "on-request", Some("user")),
     };
 
     let cwd_str = req
@@ -191,8 +191,11 @@ async fn execute_via_app_server(
         let mut params = json!({
             "threadId": existing_tid,
             "sandbox": sandbox_mode,
-            "approvalPolicy": "never"
+            "approvalPolicy": approval_policy
         });
+        if let Some(rev) = approvals_reviewer {
+            params["approvalsReviewer"] = json!(rev);
+        }
         if let Some(ref c) = cwd_str {
             params["cwd"] = json!(c);
         }
@@ -205,8 +208,11 @@ async fn execute_via_app_server(
     } else {
         let mut params = json!({
             "sandbox": sandbox_mode,
-            "approvalPolicy": "never"
+            "approvalPolicy": approval_policy
         });
+        if let Some(rev) = approvals_reviewer {
+            params["approvalsReviewer"] = json!(rev);
+        }
         if let Some(ref c) = cwd_str {
             params["cwd"] = json!(c);
         }
@@ -258,6 +264,8 @@ async fn execute_via_app_server(
     let mut completed_error: Option<String> = None;
     let mut turn_usage: Option<TurnUsage> = None;
     let mut latest_quota: Option<f64> = None;
+    let (reply_tx, mut reply_rx) =
+        mpsc::channel::<(Value, String, Value, CommandApprovalDecision)>(16);
 
     loop {
         tokio::select! {
@@ -272,6 +280,18 @@ async fn execute_via_app_server(
                 }
                 kill_child_process_group(&mut child).await;
                 return Err(AdapterError::Cancelled);
+            }
+            Some((req_id, method, orig_params, decision)) = reply_rx.recv() => {
+                let result_payload = build_approval_rpc_result(&method, &orig_params, decision);
+                let _ = send_rpc(
+                    &mut stdin,
+                    &json!({
+                        "jsonrpc": "2.0",
+                        "id": req_id,
+                        "result": result_payload,
+                    }),
+                )
+                .await;
             }
             line_res = reader.next_line() => {
                 match line_res {
@@ -290,6 +310,47 @@ async fn execute_via_app_server(
                             continue;
                         }
                         let method = val.get("method").and_then(Value::as_str).unwrap_or("");
+
+                        // Handle incoming JSON-RPC ServerRequests (have both `id` and `method`)
+                        if let Some(req_id) = val.get("id").filter(|id| !id.is_null()) {
+                            let params = val.get("params").cloned().unwrap_or_else(|| json!({}));
+                            if let Some(parsed_req) = parse_server_approval_request(method, &params) {
+                                let (resp_tx, resp_rx) = oneshot::channel::<CommandApprovalDecision>();
+                                let _ = tx
+                                    .send(NormalizedAgentEvent::ApprovalRequested(AdapterApprovalRequest {
+                                        kind: parsed_req.kind,
+                                        command: parsed_req.command,
+                                        cwd: parsed_req.cwd,
+                                        reason: parsed_req.reason,
+                                        network_host: parsed_req.network_host,
+                                        respond_tx: resp_tx,
+                                    }))
+                                    .await;
+
+                                let r_tx = reply_tx.clone();
+                                let req_id_clone = req_id.clone();
+                                let method_owned = method.to_string();
+                                tokio::spawn(async move {
+                                    let decision = resp_rx.await.unwrap_or(CommandApprovalDecision::Decline);
+                                    let _ = r_tx.send((req_id_clone, method_owned, params, decision)).await;
+                                });
+                            } else {
+                                let _ = send_rpc(
+                                    &mut stdin,
+                                    &json!({
+                                        "jsonrpc": "2.0",
+                                        "id": req_id,
+                                        "error": {
+                                            "code": -32601,
+                                            "message": format!("Interactive server request `{method}` is not supported")
+                                        }
+                                    }),
+                                )
+                                .await;
+                            }
+                            continue;
+                        }
+
                         match method {
                             "item/agentMessage/delta" => {
                                 if let Some(delta) = val.pointer("/params/delta").and_then(Value::as_str) {
@@ -584,6 +645,146 @@ async fn execute_via_codex_exec(
     })
 }
 
+struct ParsedCodexApproval {
+    kind: String,
+    command: Option<String>,
+    cwd: Option<String>,
+    reason: Option<String>,
+    network_host: Option<String>,
+}
+
+fn parse_server_approval_request(method: &str, params: &Value) -> Option<ParsedCodexApproval> {
+    let reason = params
+        .get("reason")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(ToString::to_string);
+    let cwd = params
+        .get("cwd")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(ToString::to_string);
+
+    match method {
+        "item/commandExecution/requestApproval" | "execCommandApproval" => {
+            let cmd = params.get("command").and_then(|v| {
+                if let Some(s) = v.as_str() {
+                    Some(s.to_string())
+                } else if let Some(arr) = v.as_array() {
+                    let parts: Vec<&str> = arr.iter().filter_map(Value::as_str).collect();
+                    if parts.is_empty() {
+                        None
+                    } else {
+                        Some(parts.join(" "))
+                    }
+                } else {
+                    None
+                }
+            });
+            let host = params
+                .pointer("/networkApprovalContext/host")
+                .and_then(Value::as_str)
+                .map(ToString::to_string);
+            Some(ParsedCodexApproval {
+                kind: "command".to_string(),
+                command: cmd,
+                cwd,
+                reason,
+                network_host: host,
+            })
+        }
+        "item/fileChange/requestApproval" | "applyPatchApproval" => {
+            let grant_root = params
+                .get("grantRoot")
+                .and_then(Value::as_str)
+                .map(|r| format!("Write access under {r}"));
+            Some(ParsedCodexApproval {
+                kind: "file_change".to_string(),
+                command: grant_root,
+                cwd,
+                reason,
+                network_host: None,
+            })
+        }
+        "item/permissions/requestApproval" => {
+            let net_requested = params
+                .pointer("/permissions/network/enabled")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let mut summary_parts = Vec::new();
+            if net_requested {
+                summary_parts.push("Network access".to_string());
+            }
+            if params
+                .pointer("/permissions/fileSystem")
+                .is_some_and(|v| !v.is_null())
+            {
+                summary_parts.push("Additional filesystem access".to_string());
+            }
+            let cmd = if summary_parts.is_empty() {
+                Some("Additional sandbox permissions".to_string())
+            } else {
+                Some(summary_parts.join(" + "))
+            };
+            Some(ParsedCodexApproval {
+                kind: "permissions".to_string(),
+                command: cmd,
+                cwd,
+                reason,
+                network_host: None,
+            })
+        }
+        _ => None,
+    }
+}
+
+fn build_approval_rpc_result(
+    method: &str,
+    orig_params: &Value,
+    decision: CommandApprovalDecision,
+) -> Value {
+    match method {
+        "item/commandExecution/requestApproval" | "item/fileChange/requestApproval" => {
+            let dec = match decision {
+                CommandApprovalDecision::Accept => "accept",
+                CommandApprovalDecision::AcceptForSession => "acceptForSession",
+                CommandApprovalDecision::Decline => "decline",
+            };
+            json!({ "decision": dec })
+        }
+        "item/permissions/requestApproval" => match decision {
+            CommandApprovalDecision::Accept => json!({
+                "permissions": orig_params.get("permissions").cloned().unwrap_or_else(|| json!({})),
+                "scope": "turn"
+            }),
+            CommandApprovalDecision::AcceptForSession => json!({
+                "permissions": orig_params.get("permissions").cloned().unwrap_or_else(|| json!({})),
+                "scope": "session"
+            }),
+            CommandApprovalDecision::Decline => json!({
+                "permissions": {},
+                "scope": "turn"
+            }),
+        },
+        "execCommandApproval" | "applyPatchApproval" => match decision {
+            CommandApprovalDecision::Accept => json!({ "decision": "approved" }),
+            CommandApprovalDecision::AcceptForSession => {
+                json!({ "decision": "approved_for_session" })
+            }
+            CommandApprovalDecision::Decline => json!({
+                "decision": {
+                    "denied": {
+                        "rejection": "Rejected by user in Synapse"
+                    }
+                }
+            }),
+        },
+        _ => json!({}),
+    }
+}
+
 async fn send_rpc(stdin: &mut tokio::process::ChildStdin, payload: &Value) -> Result<(), AdapterError> {
     let mut line = serde_json::to_string(payload)
         .map_err(|e| AdapterError::ExecutionFailed(e.to_string()))?;
@@ -629,5 +830,52 @@ async fn wait_for_rpc_id(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_v2_command_and_permissions_approval_requests() {
+        let cmd_params = json!({
+            "itemId": "item_1",
+            "threadId": "th_1",
+            "turnId": "turn_1",
+            "startedAtMs": 1000,
+            "command": "git push -u origin Release/V5.0.0",
+            "cwd": "/tmp/flutter-app",
+            "reason": "Need outbound network to push branch",
+            "networkApprovalContext": { "host": "git.plzdev.ir" }
+        });
+        let parsed = parse_server_approval_request("item/commandExecution/requestApproval", &cmd_params)
+            .expect("should parse command approval");
+        assert_eq!(parsed.kind, "command");
+        assert_eq!(parsed.command.as_deref(), Some("git push -u origin Release/V5.0.0"));
+        assert_eq!(parsed.network_host.as_deref(), Some("git.plzdev.ir"));
+
+        let accept_res = build_approval_rpc_result(
+            "item/commandExecution/requestApproval",
+            &cmd_params,
+            CommandApprovalDecision::Accept,
+        );
+        assert_eq!(accept_res, json!({ "decision": "accept" }));
+
+        let perm_params = json!({
+            "cwd": "/tmp/flutter-app",
+            "permissions": { "network": { "enabled": true } },
+            "reason": "Git push"
+        });
+        let perm_parsed = parse_server_approval_request("item/permissions/requestApproval", &perm_params)
+            .expect("should parse permissions approval");
+        assert_eq!(perm_parsed.kind, "permissions");
+        let perm_res = build_approval_rpc_result(
+            "item/permissions/requestApproval",
+            &perm_params,
+            CommandApprovalDecision::AcceptForSession,
+        );
+        assert_eq!(perm_res["scope"], "session");
+        assert_eq!(perm_res["permissions"]["network"]["enabled"], true);
     }
 }

@@ -62,6 +62,7 @@ pub fn run() {
             commands::cancel_conversation_executions,
             commands::approve_delegation,
             commands::reject_delegation,
+            commands::resolve_command_approval,
             commands::get_live_status,
             commands::toggle_mini_window,
             commands::hide_mini_window,

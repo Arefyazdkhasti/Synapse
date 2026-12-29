@@ -63,11 +63,18 @@ function CollapsibleInspectorSection({
 export function InspectorPanel() {
   const detail = useAppStore((s) => s.detail);
   const agents = useAppStore((s) => s.agents);
+  const commandApprovals = useAppStore((s) => s.commandApprovals);
+  const resolveCommandApproval = useAppStore((s) => s.resolveCommandApproval);
   const setInspectedSnapshot = useAppStore((s) => s.setInspectedSnapshot);
   const toggleInspector = useAppStore((s) => s.toggleInspector);
 
   const delegations = detail?.delegations ?? [];
   const pendingDelegations = delegations.filter((d) => d.status === "pending");
+  const pendingCommandApprovals = Object.values(commandApprovals).filter(
+    (a) => a.status === "pending"
+  );
+  const totalPending = pendingDelegations.length + pendingCommandApprovals.length;
+  const focusCommand = pendingCommandApprovals[0] ?? null;
   const focusDelegation = pendingDelegations[0] ?? delegations[delegations.length - 1] ?? null;
   const latestSnapshot = detail?.snapshots[0] ?? null;
   const sessions = detail?.nativeSessions ?? [];
@@ -93,7 +100,7 @@ export function InspectorPanel() {
             title="Pending approvals"
             className="inline-flex items-center justify-center min-w-[20px] h-5 px-gutter-xs rounded-full bg-light-primary/10 text-light-primary font-label text-label-sm tabular-nums"
           >
-            {pendingDelegations.length}
+            {totalPending}
           </span>
         </div>
         <button
@@ -168,7 +175,45 @@ export function InspectorPanel() {
 
       {/* Approval Center Block */}
       <CollapsibleInspectorSection title="APPROVAL CENTER">
-        {focusDelegation ? (
+        {focusCommand ? (
+          <div className="rounded-md bg-light-surface-container-lowest border border-warning/60 p-gutter-md flex flex-col gap-gutter-sm">
+            <div className="flex items-center justify-between gap-gutter-xs">
+              <span className="font-label text-label-lg text-light-on-surface" dir="ltr">
+                Shell · {agentDisplayName(focusCommand.agentId)}
+              </span>
+              <span className="font-label text-label-sm text-warning">Approval Needed</span>
+            </div>
+            {focusCommand.command && (
+              <code
+                dir="ltr"
+                className="rounded bg-light-surface-container-low px-2 py-1 font-mono text-mono-sm text-light-on-surface break-all"
+              >
+                {focusCommand.command}
+              </code>
+            )}
+            {focusCommand.reason && (
+              <p className="font-body text-body-sm text-light-on-surface-variant text-pretty">
+                {focusCommand.reason}
+              </p>
+            )}
+            <div className="flex items-center justify-end gap-1.5 pt-gutter-xs border-t border-light-outline-variant">
+              <button
+                type="button"
+                onClick={() => void resolveCommandApproval(focusCommand.id, "decline")}
+                className="px-2 py-1 rounded bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface"
+              >
+                Reject
+              </button>
+              <button
+                type="button"
+                onClick={() => void resolveCommandApproval(focusCommand.id, "accept")}
+                className="px-2 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm"
+              >
+                Approve & Run
+              </button>
+            </div>
+          </div>
+        ) : focusDelegation ? (
           <div className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
             <div className="flex items-center justify-between">
               <span className="font-label text-label-lg text-light-on-surface" dir="ltr">

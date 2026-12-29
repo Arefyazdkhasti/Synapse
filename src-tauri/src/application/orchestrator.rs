@@ -2,8 +2,8 @@ use crate::adapters::{get_adapter, AdapterError, AgentTurnRequest, NormalizedAge
 use crate::application::{agent_service, context_builder, router_engine};
 use crate::domain::{
     ActorKind, AgentInfo, AgentModelOption, AgentProvider, AgentStatus, CanonicalEvent,
-    ContextSnapshot, DelegationRequest, DelegationStatus, ExecutionScope, RouteRecommendation,
-    Workspace,
+    CommandApprovalDecision, CommandApprovalRequest, CommandApprovalStatus, ContextSnapshot,
+    DelegationRequest, DelegationStatus, ExecutionScope, RouteRecommendation, Workspace,
 };
 use crate::infrastructure::notifications;
 use crate::infrastructure::process_manager::ProcessManager;
@@ -645,6 +645,7 @@ fn spawn_agent_turn(
         let exec_stream = execution_id.clone();
         let agent_stream = agent_info.id;
         let repo_stream = repo.clone();
+        let pm_stream = process_manager.clone();
 
         let stream_forwarder = tokio::spawn(async move {
             let mut partial = String::new();
@@ -689,6 +690,41 @@ fn spawn_agent_turn(
                                 status: status_str.to_string(),
                             },
                         );
+                    }
+                    NormalizedAgentEvent::ApprovalRequested(req) => {
+                        let approval = CommandApprovalRequest {
+                            id: format!("cmd_app_{}", Uuid::new_v4().simple()),
+                            conversation_id: conv_stream.clone(),
+                            execution_id: exec_stream.clone(),
+                            agent_id: agent_stream,
+                            kind: req.kind,
+                            command: req.command,
+                            cwd: req.cwd,
+                            reason: req.reason,
+                            network_host: req.network_host,
+                            status: CommandApprovalStatus::Pending,
+                            created_at: chrono::Utc::now().to_rfc3339(),
+                        };
+
+                        pm_stream
+                            .register_command_approval(approval.clone(), req.respond_tx)
+                            .await;
+
+                        if let Ok(req_evt) = repo_stream
+                            .append_event(
+                                &conv_stream,
+                                "agent.command_approval.requested",
+                                ActorKind::Agent,
+                                agent_stream.as_str(),
+                                Some(&exec_stream),
+                                json!({ "approval": approval }),
+                            )
+                            .await
+                        {
+                            emit_event(&app_stream, &req_evt);
+                        }
+
+                        notify_command_approval_needed(&app_stream, &approval);
                     }
                     NormalizedAgentEvent::StderrDiagnostic { line } => {
                         if stderr_lines.len() < 12 {
@@ -738,7 +774,27 @@ fn spawn_agent_turn(
         };
         let (partial_text, _stderr_lines) = stream_forwarder.await.unwrap_or_default();
 
-        process_manager.finish(&execution_id).await;
+        let cancelled_approvals = process_manager.finish(&execution_id).await;
+        for mut cancelled in cancelled_approvals {
+            cancelled.status = CommandApprovalStatus::Cancelled;
+            if let Ok(evt) = repo
+                .append_event(
+                    &conversation_id,
+                    "agent.command_approval.resolved",
+                    ActorKind::System,
+                    agent_info.id.as_str(),
+                    Some(&execution_id),
+                    json!({
+                        "approvalId": cancelled.id,
+                        "status": cancelled.status,
+                    }),
+                )
+                .await
+            {
+                emit_event(&app, &evt);
+            }
+            let _ = app.emit("synapse://command-approval", &cancelled);
+        }
 
         match result {
             Ok(outcome) => {
@@ -1035,12 +1091,75 @@ async fn fail_turn(
     Ok(())
 }
 
+pub async fn resolve_command_approval(
+    app: &AppHandle,
+    repo: &Repository,
+    process_manager: &ProcessManager,
+    approval_id: &str,
+    decision: CommandApprovalDecision,
+) -> Result<(), String> {
+    let resolved = process_manager
+        .resolve_command_approval(approval_id, decision)
+        .await
+        .ok_or_else(|| "Command approval request is no longer active.".to_string())?;
+
+    if let Ok(evt) = repo
+        .append_event(
+            &resolved.conversation_id,
+            "agent.command_approval.resolved",
+            ActorKind::User,
+            "user",
+            Some(&resolved.execution_id),
+            json!({
+                "approvalId": resolved.id,
+                "status": resolved.status,
+            }),
+        )
+        .await
+    {
+        emit_event(app, &evt);
+    }
+
+    let _ = app.emit("synapse://command-approval", &resolved);
+    Ok(())
+}
+
 fn emit_event(app: &AppHandle, event: &CanonicalEvent) {
     let _ = app.emit("conversation://event", event);
 }
 
 fn emit_snapshot(app: &AppHandle, snapshot: &ContextSnapshot) {
     let _ = app.emit("conversation://snapshot", snapshot);
+}
+
+fn notify_command_approval_needed(app: &AppHandle, req: &CommandApprovalRequest) {
+    let _ = app.emit("synapse://command-approval", req);
+
+    let title = format!(
+        "Synapse · Command approval ({})",
+        req.agent_id.display_name()
+    );
+    let summary = req
+        .command
+        .as_deref()
+        .or(req.reason.as_deref())
+        .unwrap_or("Requires elevated permission");
+    let body = if let Some(ref host) = req.network_host {
+        format!("{summary}\nHost: {host}")
+    } else {
+        summary.to_string()
+    };
+
+    let app_bg = app.clone();
+    tokio::task::spawn_blocking(move || {
+        let _ = notifications::send_desktop_notification(&app_bg, &title, &body);
+    });
+
+    if let Some(main_win) = app.get_webview_window("main") {
+        if !main_win.is_focused().unwrap_or(false) {
+            let _ = main_win.request_user_attention(Some(UserAttentionType::Informational));
+        }
+    }
 }
 
 fn notify_decision_needed(app: &AppHandle, del: &DelegationRequest) {

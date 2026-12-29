@@ -15,6 +15,8 @@ import {
   type AgentProvider,
   type BootstrapPayload,
   type CanonicalEvent,
+  type CommandApprovalDecision,
+  type CommandApprovalRequest,
   type ContextSnapshot,
   type ConversationDetail,
   type ConversationSummary,
@@ -138,6 +140,13 @@ export const api = {
     await invoke("reject_delegation", { delegationId });
   },
 
+  async resolveCommandApproval(
+    approvalId: string,
+    decision: CommandApprovalDecision
+  ): Promise<void> {
+    await invoke("resolve_command_approval", { approvalId, decision });
+  },
+
   async getLiveStatus(): Promise<LiveStatusPayload> {
     return await invoke<LiveStatusPayload>("get_live_status");
   },
@@ -184,6 +193,7 @@ export async function subscribeWorkspaceEvents(handlers: {
   onExecutionState?: (state: ExecutionStateChangedEvent) => void;
   onSnapshot?: (snapshot: ContextSnapshot) => void;
   onDecisionNeeded?: (decision: DecisionNeededEvent) => void;
+  onCommandApproval?: (approval: CommandApprovalRequest) => void;
   onRoutingDecision?: (decision: RoutingDecisionEvent) => void;
   onMiniVisibility?: (visible: boolean) => void;
   onPreferencesChanged?: (prefs: { theme: AppTheme; persianFont: PersianFont }) => void;
@@ -208,6 +218,9 @@ export async function subscribeWorkspaceEvents(handlers: {
     }),
     listen<DecisionNeededEvent>("synapse://decision-needed", (e) => {
       handlers.onDecisionNeeded?.(e.payload);
+    }),
+    listen<CommandApprovalRequest>("synapse://command-approval", (e) => {
+      handlers.onCommandApproval?.(e.payload);
     }),
     listen<RoutingDecisionEvent>("synapse://routing-decision", (e) => {
       handlers.onRoutingDecision?.(e.payload);
